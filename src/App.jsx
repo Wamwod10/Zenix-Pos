@@ -1,3 +1,4 @@
+import {useLocale} from "./i18n/LocaleContext";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -75,7 +76,8 @@ function FeatureAccess({children,feature}){
 }
 
 export function WorkspaceLoadFailure({message,onRetry}){
-  return <div className="pro-empty" role="alert"><strong>Ish maydonini yuklab bo‘lmadi</strong><span>{message}</span><button type="button" className="pro-btn primary" onClick={onRetry}>Qayta urinish</button></div>;
+  const {t}=useLocale();
+  return <div className="pro-empty" role="alert"><strong>{t("workspace.loadFailed")}</strong><span>{message}</span><button type="button" className="pro-btn primary" onClick={onRetry}>{t("common.retry")}</button></div>;
 }
 
 function WorkspaceAccess({children}){
