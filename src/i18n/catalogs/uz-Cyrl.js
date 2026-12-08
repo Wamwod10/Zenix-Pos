@@ -49,5 +49,7 @@ export default Object.freeze({
   "inventory.transferOut": "Трансфер чиқими",
   "inventory.transferIn": "Трансфер кирими",
   "inventory.transferCancel": "Трансфер қайтими",
-  "inventory.count": "Инвентаризация"
+  "inventory.count": "Инвентаризация",
+  "common.cards": "Карталар",
+  "common.table": "Жадвал"
 });
