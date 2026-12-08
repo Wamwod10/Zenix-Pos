@@ -49,5 +49,7 @@ export default Object.freeze({
   "inventory.transferOut": "Отправка перемещения",
   "inventory.transferIn": "Приём перемещения",
   "inventory.transferCancel": "Отмена перемещения",
-  "inventory.count": "Инвентаризация"
+  "inventory.count": "Инвентаризация",
+  "common.cards": "Карточки",
+  "common.table": "Таблица"
 });
