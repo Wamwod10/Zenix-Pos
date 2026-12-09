@@ -262,5 +262,20 @@ export default Object.freeze({
   "role.WAREHOUSE": "Omborchi",
   "common.crashTitle": "Sahifani ko‘rsatishda xato yuz berdi",
   "common.crashDetail": "Ma’lumotlaringiz saqlangan. Sahifani qayta yuklang yoki boshqaruv paneliga qayting.",
-  "common.reload": "Qayta yuklash"
+  "common.reload": "Qayta yuklash",
+  "feedback.done": "Amal bajarildi",
+  "feedback.continueQuestion": "Davom etasizmi?",
+  "feedback.importantChange": "Bu amal muhim o‘zgarish kiritadi.",
+  "common.confirm": "Tasdiqlash",
+  "feedback.unsavedDetail": "Saqlanmagan o‘zgarishlar bor. Chiqsangiz, ular yo‘qoladi.",
+  "feedback.unsaved": "Saqlanmagan o‘zgarishlar",
+  "feedback.unsavedShort": "Saqlanmagan o‘zgarishlar bor.",
+  "feedback.moreUnsaved": "{message} Yana {count} ta ochiq forma saqlanmagan.",
+  "feedback.discard": "O‘zgarishsiz chiqish",
+  "common.continue": "Davom etish",
+  "feedback.closeToast": "Xabarni yopish",
+  "feedback.working": "Bajarilmoqda...",
+  "feedback.danger": "Bu amalni tasdiqlashdan oldin ma’lumotlarni tekshiring.",
+  "feedback.proceed": "Amalni davom ettirish uchun tasdiqlang.",
+  "feedback.typeToConfirm": "Tasdiqlash uchun “{text}” deb yozing"
 });
