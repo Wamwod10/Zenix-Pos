@@ -262,5 +262,20 @@ export default Object.freeze({
   "role.WAREHOUSE": "Кладовщик",
   "common.crashTitle": "Ошибка отображения страницы",
   "common.crashDetail": "Ваши данные сохранены. Перезагрузите страницу или вернитесь на панель управления.",
-  "common.reload": "Перезагрузить"
+  "common.reload": "Перезагрузить",
+  "feedback.done": "Действие выполнено",
+  "feedback.continueQuestion": "Продолжить?",
+  "feedback.importantChange": "Это действие внесёт важное изменение.",
+  "common.confirm": "Подтвердить",
+  "feedback.unsavedDetail": "Есть несохранённые изменения. При выходе они будут потеряны.",
+  "feedback.unsaved": "Несохранённые изменения",
+  "feedback.unsavedShort": "Есть несохранённые изменения.",
+  "feedback.moreUnsaved": "{message} Дополнительных несохранённых форм: {count}.",
+  "feedback.discard": "Выйти без сохранения",
+  "common.continue": "Продолжить",
+  "feedback.closeToast": "Закрыть уведомление",
+  "feedback.working": "Выполнение…",
+  "feedback.danger": "Проверьте данные перед подтверждением действия.",
+  "feedback.proceed": "Подтвердите, чтобы продолжить.",
+  "feedback.typeToConfirm": "Для подтверждения введите «{text}»"
 });
