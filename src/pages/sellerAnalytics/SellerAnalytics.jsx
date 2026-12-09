@@ -1,3 +1,4 @@
+import {profitEvidenceComplete} from "../dashboard/posGettingStarted";
 import {financialSalesEvents} from "../../utils/reporting";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
@@ -58,6 +59,7 @@ function SellerAnalytics() {
 
   const visible = sellers.filter((sellerRow) => sellerRow.name.toLowerCase().includes(search.toLowerCase()));
   const totalSales = !search&&report.aggregate?report.aggregate.netRevenue:visible.reduce((sum, row) => sum + row.sales, 0);
+  const profitTrusted=!report.loading&&!report.error&&report.aggregate?.costEvidence?.complete!==false&&profitEvidenceComplete(saleRecords,report.aggregate?.saleCount);
   const totalProfit = !search&&report.aggregate?report.aggregate.grossProfit:visible.reduce((sum, row) => sum + row.profit, 0);
   const totalCount = !search&&report.aggregate?report.aggregate.saleCount:visible.reduce((sum, row) => sum + row.count, 0);
   const avgCheck = totalCount ? totalSales / totalCount : 0;
@@ -86,7 +88,7 @@ function SellerAnalytics() {
 
     <div className="pro-stat-grid">
       <StatCard icon={FiShoppingCart} label="Sof savdo" value={formatPrice(totalSales)} hint={`${totalCount} ta tranzaksiya`} tone="blue"/>
-      <StatCard icon={FiTrendingUp} label="Yalpi foyda" value={formatPrice(totalProfit)} hint={`${periodLabel} · ${storeLabel}`} tone="green"/>
+      <StatCard icon={FiTrendingUp} label="Yalpi foyda" value={profitTrusted?formatPrice(totalProfit):"—"} hint={profitTrusted?`${periodLabel} · ${storeLabel}`:"Tannarx dalillari yetarli emas"} tone="green"/>
       <StatCard icon={FiCreditCard} label="O‘rtacha chek" value={formatPrice(avgCheck)} hint="Sof savdo bo‘yicha" tone="purple"/>
       <StatCard icon={FiAward} label={isCashier ? "Qaytarish" : "Eng yuqori savdo"} value={isCashier ? formatPrice(top?.returnAmount || 0) : top?.name || "—"} hint={isCashier ? `${top?.returnRate?.toFixed(1) || "0.0"}% qaytarish darajasi` : top ? formatPrice(top.sales) : "Ma’lumot yo‘q"} tone="orange"/>
     </div>
@@ -94,7 +96,7 @@ function SellerAnalytics() {
     <div className="seller-layout">
       <section className="pro-card seller-chart-card">
         <div className="pro-card-head"><div><h2>Savdo va foyda</h2><p>{periodLabel} · {storeLabel}</p></div></div>
-        <div className="seller-chart">{chart.length ? <ResponsiveChart><BarChart data={chart}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value / 1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Bar dataKey="sales" name="Sof savdo" fill="var(--primary)" radius={[7,7,0,0]}/><Bar dataKey="profit" name="Yalpi foyda" fill="#16a34a" radius={[7,7,0,0]}/></BarChart></ResponsiveChart> : <div className="pro-empty">Tanlangan davrda savdo yo‘q</div>}</div>
+        <div className="seller-chart">{chart.length ? <ResponsiveChart><BarChart data={chart}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="name" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value / 1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Bar dataKey="sales" name="Sof savdo" fill="var(--primary)" radius={[7,7,0,0]}/>{profitTrusted&&<Bar dataKey="profit" name="Yalpi foyda" fill="#16a34a" radius={[7,7,0,0]}/>}</BarChart></ResponsiveChart> : <div className="pro-empty">Tanlangan davrda savdo yo‘q</div>}</div>
       </section>
 
       {!isCashier && <section className="pro-card leaderboard">
@@ -106,13 +108,13 @@ function SellerAnalytics() {
     <section className="pro-card seller-table-card">
       <div className="pro-card-head"><div><h2>Batafsil ko‘rsatkichlar</h2><p>Sof savdo, foyda, chegirma va qaytarish bir joyda.</p></div><ColumnPicker columns={sellerColumnDefs} visible={sellerColumns} onToggle={toggleSellerColumn}/></div>
       <div className="pro-table-wrap mobile-card-wrap native-scroll-table"><table className="pro-table mobile-card-table"><thead><tr><th>Sotuvchi</th>{showSellerColumn("sales")&&<th>Sof savdo</th>}{showSellerColumn("profit")&&<th>Foyda</th>}{showSellerColumn("count")&&<th>Tranzaksiya</th>}{showSellerColumn("avg")&&<th>O‘rtacha chek</th>}{showSellerColumn("discount")&&<th>Chegirma</th>}{showSellerColumn("returns")&&<th>Qaytarish</th>}{showSellerColumn("shifts")&&<th>Smena</th>}</tr></thead><tbody>
-        {visible.length ? visible.map((row) => <tr key={row.id} onClick={() => setSelected(row)} className="clickable-row"><td data-label="Sotuvchi"><strong>{row.name}</strong></td>{showSellerColumn("sales")&&<td data-label="Sof savdo">{formatPrice(row.sales)}</td>}{showSellerColumn("profit")&&<td data-label="Foyda">{formatPrice(row.profit)}</td>}{showSellerColumn("count")&&<td data-label="Tranzaksiya">{row.count}</td>}{showSellerColumn("avg")&&<td data-label="O‘rtacha chek">{formatPrice(row.avg)}</td>}{showSellerColumn("discount")&&<td data-label="Chegirma">{formatPrice(row.discount)}</td>}{showSellerColumn("returns")&&<td data-label="Qaytarish"><StatusBadge tone={row.returnRate <= 3 ? "success" : row.returnRate <= 8 ? "warning" : "danger"}>{row.returnRate.toFixed(1)}%</StatusBadge></td>}{showSellerColumn("shifts")&&<td data-label="Smena">{row.shifts}</td>}</tr>) : <tr><td colSpan={sellerColumns.length+1}><div className="pro-empty">Ma’lumot topilmadi</div></td></tr>}
+        {visible.length ? visible.map((row) => <tr key={row.id} onClick={() => setSelected(row)} className="clickable-row"><td data-label="Sotuvchi"><strong>{row.name}</strong></td>{showSellerColumn("sales")&&<td data-label="Sof savdo">{formatPrice(row.sales)}</td>}{showSellerColumn("profit")&&<td data-label="Foyda">{profitTrusted?formatPrice(row.profit):"—"}</td>}{showSellerColumn("count")&&<td data-label="Tranzaksiya">{row.count}</td>}{showSellerColumn("avg")&&<td data-label="O‘rtacha chek">{formatPrice(row.avg)}</td>}{showSellerColumn("discount")&&<td data-label="Chegirma">{formatPrice(row.discount)}</td>}{showSellerColumn("returns")&&<td data-label="Qaytarish"><StatusBadge tone={row.returnRate <= 3 ? "success" : row.returnRate <= 8 ? "warning" : "danger"}>{row.returnRate.toFixed(1)}%</StatusBadge></td>}{showSellerColumn("shifts")&&<td data-label="Smena">{row.shifts}</td>}</tr>) : <tr><td colSpan={sellerColumns.length+1}><div className="pro-empty">Ma’lumot topilmadi</div></td></tr>}
       </tbody></table></div>
     </section>
 
     <Modal open={!!selected} onClose={() => setSelected(null)} title={selected?.name || "Sotuvchi"} subtitle={`${periodLabel} · ${storeLabel}`} size="lg">
       <div className="seller-detail-grid">{selected && [
-        ["Sof savdo", formatPrice(selected.sales)], ["Yalpi foyda", formatPrice(selected.profit)], ["O‘rtacha chek", formatPrice(selected.avg)],
+        ["Sof savdo", formatPrice(selected.sales)], ["Yalpi foyda", profitTrusted?formatPrice(selected.profit):"—"], ["O‘rtacha chek", formatPrice(selected.avg)],
         ["Qaytarish", `${formatPrice(selected.returnAmount)} · ${selected.returnRate.toFixed(1)}%`], ["Chegirma", formatPrice(selected.discount)], ["Smenalar", selected.shifts],
       ].map(([key,value]) => <div key={key}><span>{key}</span><strong>{value}</strong></div>)}</div>
       <div className="seller-payment-mix"><h3>To‘lovlar</h3>{selected && [["Naqd",selected.cash],["Karta",selected.card],["O‘tkazma",selected.transfer]].map(([key,value]) => <div key={key}><span>{key}</span><div><i style={{width:`${selected.sales ? Math.round(value / selected.sales * 100) : 0}%`}}/></div><b>{formatPrice(value)}</b></div>)}</div>

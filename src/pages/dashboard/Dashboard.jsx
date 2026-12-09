@@ -87,7 +87,7 @@ function Dashboard(){
   const expenseTotal=summary.aggregate?.expenseTotal??filteredExpenses.reduce((sum,e)=>sum+Number(e.amount||0),0);
   const previousExpense=previousExpenses.reduce((sum,e)=>sum+Number(e.amount||0),0);
   const netProfit=grossProfit-expenseTotal;
-  const profitTrusted=!report.loading&&!report.error&&!summary.loading&&!summary.error&&profitEvidenceComplete(saleRecords,summary.aggregate?.saleCount);
+  const profitTrusted=!report.loading&&!report.error&&!summary.loading&&!summary.error&&report.aggregate?.costEvidence?.complete!==false&&summary.aggregate?.costEvidence?.complete!==false&&profitEvidenceComplete(saleRecords,summary.aggregate?.saleCount);
   const previousNet=previousGross-previousExpense;
   const transactions=summary.aggregate?.saleCount??sales.filter(sale=>sale._financialType!=="refund").length;
   const previousTransactions=previousSales.filter(sale=>sale._financialType!=="refund").length;
@@ -198,7 +198,7 @@ function Dashboard(){
       <StatCard icon={FiTrendingUp} label="Savdo" value={formatPrice(revenue)} hint={`${transactions} ta tranzaksiya`} tone="blue" trend={period!=="all"?{label:formatPct(salesChange),tone:salesChange==null?"neutral":salesChange>=0?"up":"down"}:null}/>
       <StatCard icon={FiDollarSign} label="Hisoblangan natija" value={profitTrusted?formatPrice(netProfit):"—"} hint={profitTrusted?`Xarajat: ${formatPrice(expenseTotal)} · Sof foyda emas`:"Tannarx yoki hisobot dalillari yetarli emas"} tone="green" trend={profitTrusted&&period!=="all"?{label:formatPct(profitChange),tone:profitChange==null?"neutral":profitChange>=0?"up":"down"}:null}/>
       <StatCard icon={FiShoppingBag} label="O‘rtacha chek" value={formatPrice(average)} hint={`${transactions} ta chek`} tone="purple" trend={period!=="all"?{label:formatPct(avgChange),tone:avgChange==null?"neutral":avgChange>=0?"up":"down"}:null}/>
-      <StatCard icon={FiActivity} label="Yalpi marja" value={`${margin.toFixed(1)}%`} hint={formatPrice(grossProfit)} tone="teal"/>
+      <StatCard icon={FiActivity} label="Yalpi marja" value={profitTrusted?`${margin.toFixed(1)}%`:"—"} hint={profitTrusted?formatPrice(grossProfit):"Tannarx dalillari yetarli emas"} tone="teal"/>
       <StatCard icon={FiPackage} label="Ombor qiymati" value={catalogComplete?formatPrice(inventoryValue):"—"} hint={catalogComplete?`${low.length} kam · ${out.length} tugagan`:"Qoldiq hali yuklanmagan"} tone="orange"/>
       <StatCard icon={FiRotateCcw} label="Qaytarish" value={formatPrice(returnTotal)} hint={`${scopedReturns.length} ta · ${returnRate.toFixed(1)}%`} tone="red"/>
     </div>
