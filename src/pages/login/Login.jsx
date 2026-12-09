@@ -52,7 +52,7 @@ function Login() {
           <label className="auth-field"><span>{t("auth.password")}</span><div className="auth-input"><FiLock/><input type={showPassword?"text":"password"} placeholder={t("auth.yourPassword")} disabled={loggingIn} value={formData.password} onChange={(e)=>setFormData({...formData,password:e.target.value})} autoComplete="current-password"/><button type="button" className="auth-eye" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?t("auth.hidePassword"):t("auth.showPassword")}>{showPassword?<FiEyeOff/>:<FiEye/>}</button></div></label>
           <button className="auth-submit" disabled={loggingIn} type="submit">{loggingIn ? t("auth.signingIn") : t("auth.enter")}</button>
         </form>
-        <div className="auth-switch">{t("auth.newCustomer")}<Link to="/register">{t("auth.createBusiness")}</Link></div>
+        <div className="auth-switch">{t("auth.newCustomer")} <Link to="/register">{t("auth.createBusiness")}</Link></div>
       </div>
     </section>
   </main>;
