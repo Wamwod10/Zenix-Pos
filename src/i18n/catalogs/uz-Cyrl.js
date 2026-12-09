@@ -262,5 +262,20 @@ export default Object.freeze({
   "role.WAREHOUSE": "Омборчи",
   "common.crashTitle": "Саҳифани кўрсатишда хато юз берди",
   "common.crashDetail": "Маълумотларингиз сақланган. Саҳифани қайта юкланг ёки бошқарув панелига қайтинг.",
-  "common.reload": "Қайта юклаш"
+  "common.reload": "Қайта юклаш",
+  "feedback.done": "Амал бажарилди",
+  "feedback.continueQuestion": "Давом этасизми?",
+  "feedback.importantChange": "Бу амал муҳим ўзгариш киритади.",
+  "common.confirm": "Тасдиқлаш",
+  "feedback.unsavedDetail": "Сақланмаган ўзгаришлар бор. Чиқсангиз, улар йўқолади.",
+  "feedback.unsaved": "Сақланмаган ўзгаришлар",
+  "feedback.unsavedShort": "Сақланмаган ўзгаришлар бор.",
+  "feedback.moreUnsaved": "{message} Яна {count} та очиқ форма сақланмаган.",
+  "feedback.discard": "Ўзгаришсиз чиқиш",
+  "common.continue": "Давом этиш",
+  "feedback.closeToast": "Хабарни ёпиш",
+  "feedback.working": "Бажарилмоқда...",
+  "feedback.danger": "Бу амални тасдиқлашдан олдин маълумотларни текширинг.",
+  "feedback.proceed": "Амални давом эттириш учун тасдиқланг.",
+  "feedback.typeToConfirm": "Тасдиқлаш учун “{text}” деб ёзинг"
 });
