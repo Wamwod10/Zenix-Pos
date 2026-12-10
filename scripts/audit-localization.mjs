@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {installTestCatalogs} from './load-localization-catalogs.mjs';
 import {catalogs,validateCatalogs} from '../src/i18n/index.js';
 const root=new URL('../',import.meta.url);
 const folders=['src/pages','src/components','src/layout','src/context','src/utils','src/config'];
@@ -23,6 +24,7 @@ export function candidates(source){
 }
 function walk(dir){return fs.readdirSync(new URL(dir+'/',root),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name):[dir+'/'+e.name]);}
 export function auditLocalization(){
+ installTestCatalogs();
  const keys=validateCatalogs(),files=folders.flatMap(walk).filter(f=>/\.(?:jsx?|tsx?)$/.test(f)),unknownKeys=[],untranslated=[];
  for(const file of files){const source=fs.readFileSync(new URL(file,root),'utf8');
   for(const m of source.matchAll(/\bt\(\s*["']([A-Za-z][\w-]*\.[\w.-]+)["']/g))if(!Object.hasOwn(catalogs['uz-Latn'],m[1]))unknownKeys.push({file,key:m[1]});
