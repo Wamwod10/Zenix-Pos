@@ -9,7 +9,7 @@ export const migratedFiles=Object.freeze([
  'src/pages/register/Register.jsx','src/pages/profile/Profile.jsx','src/components/SubscriptionPlans.jsx',
  'src/components/Forbidden.jsx','src/components/Modal.jsx','src/components/ConfirmDialog.jsx',
  'src/components/AppErrorBoundary.jsx','src/components/ModuleViewSwitcher.jsx',
- 'src/context/FeedbackContext.jsx','src/utils/useUnsavedGuard.js'
+ 'src/context/FeedbackContext.jsx','src/utils/useUnsavedGuard.js','src/pages/posPro/Payment.jsx','src/pages/posPro/Receipt.jsx'
 ]);
 const safeLiteral=/^(?:ZENIX POS|Zenix POS|START|BUSINESS|PREMIUM|POS Pro|U|[\d\s+.,:/—–-]+)$/;
 const looksLikeLabel=s=>s.length<=1500&&/[\p{L}]/u.test(s)&&!safeLiteral.test(s)&&!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_.-]+$/.test(s)&&!/[{}=;|&<>]/.test(s);
