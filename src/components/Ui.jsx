@@ -1,3 +1,4 @@
+import {useLocale} from "../i18n/LocaleContext";
 import { Children, Fragment, isValidElement, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiCalendar, FiCheck, FiChevronDown, FiChevronLeft, FiChevronRight, FiClock, FiFileText, FiSliders, FiUploadCloud, FiX } from "react-icons/fi";
@@ -7,10 +8,11 @@ export function PageHeader({ title, subtitle, actions }) {
 }
 
 /** Consistent, accessible loading status shared by reports and module lists. */
-export function LoadingNotice({children="Ma’lumotlar yuklanmoqda…",compact=false}) {
+export function LoadingNotice({children,compact=false}) {
+  const {t}=useLocale();
   return <div className={`pro-loading-notice${compact?" compact":""}`} role="status" aria-live="polite">
     <span className="pro-loading-notice-spinner" aria-hidden="true"/>
-    <span>{children}</span>
+    <span>{children??t("ui.loadingData")}</span>
   </div>;
 }
 
@@ -33,9 +35,10 @@ export function ColumnPicker({
   onSaveView,
   onApplyView,
   onDeleteView,
-  label = "Ustunlar",
-  menuTitle = "Jadval ko‘rinishi",
+  label,
+  menuTitle,
 }) {
+  const {t}=useLocale(); label??=t("ui.columns"); menuTitle??=t("ui.tableView");
   const [open,setOpen]=useState(false);
   const [advanced,setAdvanced]=useState(false);
   const [viewName,setViewName]=useState("");
@@ -55,10 +58,10 @@ export function ColumnPicker({
 
   const widthLabel=(id)=>{
     const width=Number(widths?.[id]||0);
-    if(!width)return "Avto";
-    if(width<=120)return "Tor";
-    if(width>=220)return "Keng";
-    return "O‘rta";
+    if(!width)return t("ui.auto");
+    if(width<=120)return t("ui.narrow");
+    if(width>=220)return t("ui.wide");
+    return t("ui.medium");
   };
   const cycleWidth=(id)=>{
     if(!onWidth)return;
@@ -78,20 +81,20 @@ export function ColumnPicker({
   return <div className="column-picker" ref={ref}>
     <button type="button" className="pro-btn secondary compact-action column-picker-trigger" onClick={()=>setOpen((value)=>!value)} aria-expanded={open}><FiSliders/> {label}</button>
     {open&&<div className="column-picker-menu column-picker-menu-pro">
-      <div className="column-picker-title-row"><div><strong>{menuTitle}</strong><small>Ko‘rinish, tartib va kenglikni moslang</small></div>{onReset&&<button type="button" className="column-picker-reset" onClick={onReset}>Standart</button>}</div>
+      <div className="column-picker-title-row"><div><strong>{menuTitle}</strong><small>{t("ui.adjustColumns")}</small></div>{onReset&&<button type="button" className="column-picker-reset" onClick={onReset}>{t("ui.default")}</button>}</div>
       <div className="column-picker-list">
         {orderedColumns.map((column,index)=>{const checked=visible.includes(column.id);return <div className={`column-picker-row ${checked?"selected":""}`} key={column.id}>
           <button type="button" className="column-picker-check" onClick={()=>onToggle?.(column.id,!checked)} aria-pressed={checked}><span>{column.label}</span><i>{checked&&<FiCheck/>}</i></button>
           {advanced&&<div className="column-picker-tools">
-            <button type="button" aria-label={`${column.label} ustunini chapga surish`} disabled={!onMove||index===0} onClick={()=>onMove?.(column.id,-1)}><FiChevronLeft/></button>
-            <button type="button" aria-label={`${column.label} ustunini o‘ngga surish`} disabled={!onMove||index===orderedColumns.length-1} onClick={()=>onMove?.(column.id,1)}><FiChevronRight/></button>
+            <button type="button" aria-label={t("ui.moveLeft",{column:column.label})} disabled={!onMove||index===0} onClick={()=>onMove?.(column.id,-1)}><FiChevronLeft/></button>
+            <button type="button" aria-label={t("ui.moveRight",{column:column.label})} disabled={!onMove||index===orderedColumns.length-1} onClick={()=>onMove?.(column.id,1)}><FiChevronRight/></button>
             <button type="button" className="column-width-btn" disabled={!onWidth} onClick={()=>cycleWidth(column.id)}>{widthLabel(column.id)}</button>
           </div>}
         </div>})}
       </div>
-      {(onMove||onWidth||onSaveView)&&<button type="button" className="column-picker-advanced" onClick={()=>setAdvanced((value)=>!value)}>{advanced?"Oddiy ko‘rinish":"Tartib va kenglik"}</button>}
-      {advanced&&onSaveView&&<div className="column-view-save"><input value={viewName} maxLength={40} onChange={(event)=>setViewName(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter"){event.preventDefault();saveCurrentView()}}} placeholder="Ko‘rinish nomi"/><button type="button" disabled={!viewName.trim()} onClick={saveCurrentView}>Saqlash</button></div>}
-      {advanced&&views?.length>0&&<div className="column-saved-views"><span>Saqlangan ko‘rinishlar</span>{views.map((view)=><div key={view.id}><button type="button" onClick={()=>onApplyView?.(view.id)}>{view.name}</button>{onDeleteView&&<button type="button" className="danger" aria-label={`${view.name} ko‘rinishini o‘chirish`} onClick={()=>onDeleteView(view.id)}><FiX/></button>}</div>)}</div>}
+      {(onMove||onWidth||onSaveView)&&<button type="button" className="column-picker-advanced" onClick={()=>setAdvanced((value)=>!value)}>{advanced?t("ui.simpleView"):t("ui.orderWidth")}</button>}
+      {advanced&&onSaveView&&<div className="column-view-save"><input value={viewName} maxLength={40} onChange={(event)=>setViewName(event.target.value)} onKeyDown={(event)=>{if(event.key==="Enter"){event.preventDefault();saveCurrentView()}}} placeholder={t("ui.viewName")}/><button type="button" disabled={!viewName.trim()} onClick={saveCurrentView}>{t("common.save")}</button></div>}
+      {advanced&&views?.length>0&&<div className="column-saved-views"><span>{t("ui.savedViews")}</span>{views.map((view)=><div key={view.id}><button type="button" onClick={()=>onApplyView?.(view.id)}>{view.name}</button>{onDeleteView&&<button type="button" className="danger" aria-label={t("ui.deleteView",{name:view.name})} onClick={()=>onDeleteView(view.id)}><FiX/></button>}</div>)}</div>}
     </div>}
   </div>;
 }
@@ -274,9 +277,10 @@ export function PremiumDateInput({
   disabled = false,
   className = "",
   name,
-  placeholder = "Sana tanlang",
+  placeholder,
   "aria-label": ariaLabel,
 }) {
+  const {t,locale}=useLocale(); placeholder??=t("ui.chooseDate");
   const today = useMemo(() => {
     const now = new Date();
     return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -343,8 +347,8 @@ export function PremiumDateInput({
     return { year, month };
   });
 
-  const monthNames = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
-  const weekdayNames = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
+  const monthNames = locale==="uz-Latn"?["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"]:Array.from({length:12},(_,i)=>new Intl.DateTimeFormat(locale,{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2024,i,1))));
+  const weekdayNames = locale==="uz-Latn"?["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"]:Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(locale,{weekday:"short",timeZone:"UTC"}).format(new Date(Date.UTC(2024,0,1+i))));
   const leading = mondayIndex(view.year, view.month);
   const total = daysInMonth(view.year, view.month);
   const previousMonth = view.month === 1 ? { year: view.year - 1, month: 12 } : { year: view.year, month: view.month - 1 };
@@ -383,11 +387,11 @@ export function PremiumDateInput({
     >
       <FiCalendar/><span className={value ? "" : "placeholder"}>{displayISODate(value) || placeholder}</span><FiChevronDown className={open ? "rotate" : ""}/>
     </button>
-    {open && createPortal(<div ref={menuRef} className="premium-date-menu" style={menuStyle} role="dialog" aria-label="Sana tanlash">
+    {open && createPortal(<div ref={menuRef} className="premium-date-menu" style={menuStyle} role="dialog" aria-label={t("ui.datePicker")}>
       <div className="premium-date-head">
-        <button type="button" onClick={() => moveMonth(-1)} aria-label="Oldingi oy"><FiChevronLeft/></button>
+        <button type="button" onClick={() => moveMonth(-1)} aria-label={t("ui.prevMonth")}><FiChevronLeft/></button>
         <strong>{monthNames[view.month - 1]} {view.year}</strong>
-        <button type="button" onClick={() => moveMonth(1)} aria-label="Keyingi oy"><FiChevronRight/></button>
+        <button type="button" onClick={() => moveMonth(1)} aria-label={t("ui.nextMonth")}><FiChevronRight/></button>
       </div>
       <div className="premium-date-weekdays">{weekdayNames.map((day) => <span key={day}>{day}</span>)}</div>
       <div className="premium-date-grid">{cells.map((cell, index) => {
@@ -404,8 +408,8 @@ export function PremiumDateInput({
         >{cell.day}</button>;
       })}</div>
       <div className="premium-date-foot">
-        <button type="button" disabled={!allowed(today)} onClick={() => emit(today)}>Bugun</button>
-        {value && <button type="button" onClick={() => emit("")}>Tozalash</button>}
+        <button type="button" disabled={!allowed(today)} onClick={() => emit(today)}>{t("ui.today")}</button>
+        {value && <button type="button" onClick={() => emit("")}>{t("common.clear")}</button>}
       </div>
     </div>, document.body)}
   </>;
@@ -426,9 +430,10 @@ export function PremiumTimeInput({
   disabled = false,
   className = "",
   name,
-  placeholder = "Vaqt tanlang",
+  placeholder,
   "aria-label": ariaLabel,
 }) {
+  const {t}=useLocale(); placeholder??=t("ui.chooseTime");
   const parsed = parseTimeValue(value || "00:00");
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(parsed);
@@ -502,13 +507,13 @@ export function PremiumTimeInput({
     >
       <FiClock/><span className={value ? "" : "placeholder"}>{display}</span><FiChevronDown className={open ? "rotate" : ""}/>
     </button>
-    {open && createPortal(<div ref={menuRef} className="premium-time-menu" style={menuStyle} role="dialog" aria-label="Vaqt tanlash">
-      <div className="premium-time-labels"><span>Soat</span><span>Daqiqa</span></div>
+    {open && createPortal(<div ref={menuRef} className="premium-time-menu" style={menuStyle} role="dialog" aria-label={t("ui.timePicker")}>
+      <div className="premium-time-labels"><span>{t("ui.hour")}</span><span>{t("ui.minute")}</span></div>
       <div className="premium-time-columns">
         <div className="premium-time-column">{hours.map((hour) => <button type="button" key={hour} className={draft.hour === hour ? "selected" : ""} onClick={() => setDraft((current) => ({ ...current, hour }))}>{hour}</button>)}</div>
         <div className="premium-time-column">{minutes.map((minute) => <button type="button" key={minute} className={draft.minute === minute ? "selected" : ""} onClick={() => setDraft((current) => ({ ...current, minute }))}>{minute}</button>)}</div>
       </div>
-      <div className="premium-time-foot"><button type="button" onClick={() => setOpen(false)}>Bekor qilish</button><strong>{draft.hour}:{draft.minute}</strong><button type="button" className="primary" onClick={emit}>Tanlash</button></div>
+      <div className="premium-time-foot"><button type="button" onClick={() => setOpen(false)}>{t("common.cancel")}</button><strong>{draft.hour}:{draft.minute}</strong><button type="button" className="primary" onClick={emit}>{t("ui.select")}</button></div>
     </div>, document.body)}
   </>;
 }
@@ -519,11 +524,12 @@ export function FilePicker({
   onChange,
   onClear,
   accept,
-  label = "Fayl tanlash",
-  hint = "PDF, rasm yoki hujjat",
+  label,
+  hint,
   existingName = "",
   disabled = false,
 }) {
+  const {t}=useLocale(); label??=t("ui.chooseFile"); hint??=t("ui.fileHint");
   const inputRef = useRef(null);
   const name = file?.name || existingName || "";
   return <div className={`zenix-file-picker ${name ? "has-file" : ""} ${disabled ? "disabled" : ""}`.trim()}>
@@ -543,7 +549,7 @@ export function FilePicker({
         <small>{name ? "O‘zgartirish uchun bosing" : hint}</small>
       </span>
     </button>
-    {name && <button type="button" className="zenix-file-clear" aria-label="Faylni olib tashlash" disabled={disabled} onClick={() => {
+    {name && <button type="button" className="zenix-file-clear" aria-label={t("ui.removeFile")} disabled={disabled} onClick={() => {
       if (inputRef.current) inputRef.current.value = "";
       onClear?.();
     }}><FiX/></button>}
@@ -554,13 +560,14 @@ export function FilePicker({
 export function MultiFilePicker({
   onChange,
   accept,
-  label = "Fayllarni tanlang",
-  hint = "Bir yoki bir nechta faylni tanlang yoki shu yerga tashlang",
+  label,
+  hint,
   disabled = false,
   busy = false,
   className = "",
   multiple = true,
 }) {
+  const {t}=useLocale(); label??=t("ui.chooseFiles"); hint??=t("ui.filesHint");
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
@@ -602,8 +609,8 @@ export function MultiFilePicker({
     <button type="button" className="zenix-multi-file-main" disabled={disabled || busy} onClick={() => inputRef.current?.click()}>
       <span className="zenix-multi-file-icon"><FiUploadCloud/></span>
       <span>
-        <strong>{busy ? "Fayllar tahlil qilinmoqda..." : label}</strong>
-        <small>{dragging ? "Fayllarni tashlang" : hint}</small>
+        <strong>{busy ? t("ui.filesBusy") : label}</strong>
+        <small>{dragging ? t("ui.dropFiles") : hint}</small>
       </span>
     </button>
   </div>;
@@ -621,7 +628,8 @@ export function PremiumCheckbox({ checked = false, onChange, disabled = false, c
 }
 
 
-export function EmptyState({ icon: Icon, title = "Ma’lumot yo‘q", message = "Hozircha ko‘rsatish uchun ma’lumot topilmadi.", action }) {
+export function EmptyState({ icon: Icon, title, message, action }) {
+  const {t}=useLocale(); title??=t("ui.noData"); message??=t("ui.noDataDetail");
   return <div className="pro-empty zenix-empty-state">
     {Icon && <span className="zenix-empty-icon"><Icon /></span>}
     <strong>{title}</strong>
