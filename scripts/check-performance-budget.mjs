@@ -38,13 +38,15 @@ if(process.argv.includes('--bundle')){
   assert.ok(chunk,`missing ${prefix} lazy chunk`);
   assert.ok(chunk.gzipBytes<limit,`${prefix} gzip ${chunk.gzipBytes} exceeds ${limit} bytes`);
  }
- const localeAssets=fs.readdirSync(dir).filter(name=>/^(?:uz-Cyrl|ru)-.+\.json$/.test(name)).map(name=>({name,gzipBytes:gzipSync(fs.readFileSync(path.join(dir,name))).length}));
- assert.equal(localeAssets.length,2,'both optional locale assets must exist');for(const asset of localeAssets)assert.ok(asset.gzipBytes<100000,'locale asset exceeds 100 kB compressed: '+asset.name);
+ const localeAssets=fs.readdirSync(dir).filter(name=>/^(?:uz-Latn|uz-Cyrl|ru)-.+\.json$/.test(name)).map(name=>({name,gzipBytes:gzipSync(fs.readFileSync(path.join(dir,name))).length}));
+ assert.equal(localeAssets.length,3,'all three locale assets must exist');for(const asset of localeAssets)assert.ok(asset.gzipBytes<100000,'locale asset exceeds 100 kB compressed: '+asset.name);
  const entryHtml=fs.readFileSync('dist/index.html','utf8');
  assert.doesNotMatch(entryHtml,/\/assets\/(?:settings-center|report-center|catalog-center|operations-center|chart-engine)-[^"']+\.js/,'administrative/report pages must stay lazy');
  const entryNames=new Set([...entryHtml.matchAll(/\/assets\/([^"'\s]+\.js)/g)].map(m=>m[1]));
  const startupGzip=chunks.filter(c=>entryNames.has(c.name)).reduce((sum,c)=>sum+c.gzipBytes,0);
  assert.ok(startupGzip<140000,`initial JS gzip ${startupGzip} exceeds 140000 bytes`);
- results.push({localeAssets,combinedJsAndOptionalLocaleGzipBytes:total+Math.max(0,...localeAssets.map(x=>x.gzipBytes)),bundle:{mainGzipBytes:main.gzipBytes,totalGzipBytes:total,startupGzipBytes:startupGzip,budgets:{main:130000,total:475000,startup:140000,posPro:24000,receiptFormat:7000}}});
+ const defaultLocaleBytes=localeAssets.find(x=>x.name.startsWith('uz-Latn-')).gzipBytes;
+ assert.ok(startupGzip+defaultLocaleBytes<150000,'initial JS + default locale exceeds 150 kB compressed');
+ results.push({localeAssets,defaultLocaleBytes,startupWithDefaultLocaleGzipBytes:startupGzip+defaultLocaleBytes,combinedJsAndOptionalLocaleGzipBytes:total+defaultLocaleBytes+Math.max(0,...localeAssets.filter(x=>!x.name.startsWith('uz-Latn-')).map(x=>x.gzipBytes)),bundle:{mainGzipBytes:main.gzipBytes,totalGzipBytes:total,startupGzipBytes:startupGzip,budgets:{main:130000,total:475000,startup:140000,posPro:24000,receiptFormat:7000}}});
 }
 console.log(JSON.stringify({environment:'synthetic CPU and optional local build',results},null,2));
