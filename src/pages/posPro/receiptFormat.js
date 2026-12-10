@@ -1,10 +1,11 @@
-import {formatProMoney as formatPrice} from './model.js';
+import {translate,normalizeLocale} from '../../i18n/index.js';
+import {formatProMoney} from './model.js';
 import {lineAmount,sumMoney} from '../../utils/posMoney.js';
 import {printReportDocument} from '../../utils/printReportDocument.js';
 import {thermalLogoSource} from '../../utils/thermalLogo.js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={cash:'Naqd',card:'Karta (qo‘lda tasdiqlangan)',transfer:'O‘tkazma (qo‘lda tasdiqlangan)',split:'Aralash',credit:'Nasiya',loyalty:'Bonus'};
+const labels={cash:'payment.cash',card:'receipt.cardManual',transfer:'receipt.transferManual',split:'payment.split',credit:'payment.credit',loyalty:'payment.loyalty'};
 const money=value=>Number.isFinite(Number(value))?Number(value):0;
 const exists=value=>value!==null&&value!==undefined&&value!=='';
 function paymentAmounts(sale){
@@ -16,7 +17,7 @@ function paymentAmounts(sale){
  const method=sale.paymentMethod||sale.metadata?.paymentMethod||'cash';
  return method==='credit'?{cash:money(sale.cashTendered??sale.metadata?.cashTendered)}:{[method]:money(sale.total??sale.saleTotal)};
 }
-function receiptDate(sale,timezone,dateFormat,timeFormat){
+function receiptDate(sale,timezone,dateFormat,timeFormat,t){
  const value=sale.createdAt||sale.created_at, date=value?new Date(value):null;
  if(date&&Number.isFinite(date.getTime())){
   const format=zone=>{
@@ -28,29 +29,30 @@ function receiptDate(sale,timezone,dateFormat,timeFormat){
   };
   try{return format(timezone)}catch{return format('Asia/Tashkent')}
  }
- return [sale.date||sale.dateISO,sale.time].filter(Boolean).join(' ')||'Sana mavjud emas';
+ return [sale.date||sale.dateISO,sale.time].filter(Boolean).join(' ')||t('receipt.noDate');
 }
-function receiptRows(sale){
+function receiptRows(sale,t,formatPrice){
  return sale.items.map(item=>{
   const qty=item.quantity??item.qty??item.cartQty??0;
-  const unit=item.unit||item.metadata?.unit||'dona';
+  const unit=item.unit||item.metadata?.unit||t('receipt.unit');
   const price=item.finalPrice??item.unitPrice??item.price??item.sellPrice??0;
   const paid=item.lineTotal??lineAmount(qty,price);
   const itemDiscount=Number(item.discountPercent||item.metadata?.itemDiscountPercent||0);
   const basketDiscount=Number(item.cartDiscountPercent??sale.cartDiscountPercent??item.metadata?.cartDiscountPercent??0);
-  const discount=[item.promotionQuote||item.metadata?.promotion?'Aksiya':null,itemDiscount>0?`Mahsulot ${itemDiscount}%`:null,basketDiscount>0?`Savat ${basketDiscount}%`:null].filter(Boolean).join(' · ');
-  return `<tr class="item-name"><td colspan="2">${escape(item.name||'Mahsulot')}</td></tr><tr class="item-detail"><td>${escape(qty)} ${escape(unit)} × ${escape(formatPrice(price))}${discount?`<br><span class="discount">${escape(discount)}</span>`:''}</td><td>${escape(formatPrice(paid))}</td></tr>`;
+  const discount=[item.promotionQuote||item.metadata?.promotion?t('receipt.promotion'):null,itemDiscount>0?t('receipt.itemDiscount',{percent:itemDiscount}):null,basketDiscount>0?t('receipt.cartDiscount',{percent:basketDiscount}):null].filter(Boolean).join(' · ');
+  return `<tr class="item-name"><td colspan="2">${escape(item.name||t('receipt.product'))}</td></tr><tr class="item-detail"><td>${escape(qty)} ${escape(unit)} × ${escape(formatPrice(price))}${discount?`<br><span class="discount">${escape(discount)}</span>`:''}</td><td>${escape(formatPrice(paid))}</td></tr>`;
  }).join('');
 }
 export function workspaceReceiptOptions({organization={},receipt={}}={},extra={}){
  return {width:String(receipt.width||'80'),business:organization.businessName||extra.business||'ZENIX POS',
   showLogo:receipt.showLogo!==false,logoData:receipt.logoData,showCashier:receipt.showCashier!==false,showPaymentBreakdown:receipt.showPaymentBreakdown!==false,
-  footer:receipt.footer??'Xaridingiz uchun rahmat.',phone:organization.phone,address:organization.address,
+  footer:receipt.footer??translate(normalizeLocale(extra.locale),'receipt.thanks'),phone:organization.phone,address:organization.address,
   showPhone:receipt.showPhone===true,showAddress:receipt.showAddress===true,dateFormat:organization.dateFormat,timeFormat:organization.timeFormat,
   timezone:organization.timezone||'Asia/Tashkent',copies:receipt.copies||1,template:receipt.template||'classic',...extra};
 }
 
-export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cashier='',showLogo=true,logoData='',showCashier=true,showPaymentBreakdown=true,footer='Xaridingiz uchun rahmat.',timezone='Asia/Tashkent',dateFormat='DD.MM.YYYY',timeFormat='24',phone='',address='',showPhone=false,showAddress=false,template='classic',copies=1}={}){
+export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cashier='',showLogo=true,logoData='',showCashier=true,showPaymentBreakdown=true,footer,locale='uz-Latn',timezone='Asia/Tashkent',dateFormat='DD.MM.YYYY',timeFormat='24',phone='',address='',showPhone=false,showAddress=false,template='classic',copies=1}={}){
+ const language=normalizeLocale(locale),t=(key,params)=>translate(language,key,params),formatPrice=value=>formatProMoney(value,language);
  const paper=String(width);
  if(!['58','80'].includes(paper))throw Error('Unsupported receipt width');
  if(!sale||!Array.isArray(sale.items)||!sale.items.length)throw Error('Tasdiqlangan chek ma’lumotlari to‘liq emas');
@@ -58,8 +60,8 @@ export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cash
  const chosenTemplate=['classic','compact','large'].includes(template)?template:'classic';
  const breakdown=paymentAmounts(sale), method=sale.paymentMethod||sale.metadata?.paymentMethod||'cash';
  const payments=showPaymentBreakdown
-  ?Object.entries(breakdown).filter(([,n])=>money(n)>0).map(([name,n])=>`<p class="row"><span>${escape(labels[name]||name)}: </span><b>${escape(formatPrice(n))}</b></p>`).join('')
-  :`<p class="row"><span>To‘lov: </span><b>${escape(labels[method]||method)}</b></p>`;
+  ?Object.entries(breakdown).filter(([,n])=>money(n)>0).map(([name,n])=>`<p class="row"><span>${escape(labels[name]?t(labels[name]):name)}: </span><b>${escape(formatPrice(n))}</b></p>`).join('')
+  :`<p class="row"><span>${escape(t("receipt.payment"))}: </span><b>${escape(labels[method]?t(labels[method]):method)}</b></p>`;
  const credit=money(sale.creditAmount),cash=money(breakdown.cash),tender=sale.cashTendered??sale.metadata?.cashTendered,change=sale.change??sale.metadata?.change;
  const customer=typeof sale.customer==='object'?sale.customer?.name:sale.customer;
  const total=sale.total??sale.saleTotal??0,discount=sale.discountTotal??sale.metadata?.frontendDiscountTotal??0,returned=money(sale.returnedTotal);
@@ -68,17 +70,17 @@ export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cash
  const due=sale.creditDueDate||sale.credit_due_date;
  const logo=showLogo?thermalLogoSource(logoData):'';
  const paperBody=`<main class="paper">
- <header><h1>${escape(business)}</h1>${showLogo?(logo?`<img class="receipt-logo" src="${logo}" alt="Korxona logotipi">`:'<small class="brand">ZENIX POS</small>'):''}<p>${escape(sale.store||branch||'Filial')}</p>${showPhone===true&&phone?`<p>Tel: ${escape(phone)}</p>`:''}${showAddress===true&&address?`<p>${escape(address)}</p>`:''}</header>
- <div class="rule"></div><p>Chek № ${escape(number)}</p><p>${escape(receiptDate(sale,timezone,dateFormat,timeFormat))}</p>
- ${showCashier&&clerk?`<p>Kassir: ${escape(clerk)}</p>`:''}${customer?`<p>Mijoz: ${escape(customer)}</p>`:''}
- <div class="rule"></div><table aria-label="Mahsulotlar"><tbody>${receiptRows(sale)}</tbody></table><div class="rule"></div>
- ${money(discount)>0?`<p class="row"><span>Chegirma</span><b>−${escape(formatPrice(discount))}</b></p>`:''}
- <p class="row grand"><span>JAMI</span><b>${escape(formatPrice(total))}</b></p>${returned>0?`<p class="row"><span>Qaytarilgan: </span><b>−${escape(formatPrice(returned))}</b></p><p class="row"><span>Sof: </span><b>${escape(formatPrice(Math.max(0,money(total)-returned)))}</b></p>`:``}<div class="rule"></div>${payments}
- ${credit>0?`<p class="row"><span>Nasiya: </span><b>${escape(formatPrice(credit))}</b></p>`:''}${credit>0&&due?`<p>Nasiya muddati: ${escape(due)}</p>`:''}
- ${cash>0&&exists(tender)?`<p class="row"><span>Berildi: </span><b>${escape(formatPrice(tender))}</b></p>`:''}
- ${cash>0&&exists(change)?`<p class="row"><span>Qaytim: </span><b>${escape(formatPrice(change))}</b></p>`:''}
- <footer><p>${escape(footer)}</p><small>Bu fiskal soliq cheki emas.</small></footer></main>`;
- return `<!doctype html><html lang="uz"><head><meta charset="utf-8"><title>Chek ${escape(number)}</title><style>
+ <header><h1>${escape(business)}</h1>${showLogo?(logo?`<img class="receipt-logo" src="${logo}" alt="${escape(t("receipt.logo"))}">`:'<small class="brand">ZENIX POS</small>'):''}<p>${escape(sale.store||branch||t('receipt.branch'))}</p>${showPhone===true&&phone?`<p>${escape(t("receipt.phone",{phone}))}</p>`:''}${showAddress===true&&address?`<p>${escape(address)}</p>`:''}</header>
+ <div class="rule"></div><p>${escape(t("receipt.number",{number}))}</p><p>${escape(receiptDate(sale,timezone,dateFormat,timeFormat,t))}</p>
+ ${showCashier&&clerk?`<p>${escape(t("receipt.cashier",{name:clerk}))}</p>`:''}${customer?`<p>${escape(t("receipt.customer",{name:customer}))}</p>`:''}
+ <div class="rule"></div><table aria-label="${escape(t("nav.products"))}"><tbody>${receiptRows(sale,t,formatPrice)}</tbody></table><div class="rule"></div>
+ ${money(discount)>0?`<p class="row"><span>${escape(t("receipt.discount"))}</span><b>−${escape(formatPrice(discount))}</b></p>`:''}
+ <p class="row grand"><span>${escape(t("receipt.total"))}</span><b>${escape(formatPrice(total))}</b></p>${returned>0?`<p class="row"><span>${escape(t("receipt.refunded"))}: </span><b>−${escape(formatPrice(returned))}</b></p><p class="row"><span>${escape(t("receipt.net"))}: </span><b>${escape(formatPrice(Math.max(0,money(total)-returned)))}</b></p>`:``}<div class="rule"></div>${payments}
+ ${credit>0?`<p class="row"><span>${escape(t("payment.credit"))}: </span><b>${escape(formatPrice(credit))}</b></p>`:''}${credit>0&&due?`<p>${escape(t("payment.due"))}: ${escape(due)}</p>`:''}
+ ${cash>0&&exists(tender)?`<p class="row"><span>${escape(t("receipt.tendered"))}: </span><b>${escape(formatPrice(tender))}</b></p>`:''}
+ ${cash>0&&exists(change)?`<p class="row"><span>${escape(t("payment.change"))}: </span><b>${escape(formatPrice(change))}</b></p>`:''}
+ <footer><p>${escape(footer??t("receipt.thanks"))}</p><small>${escape(t("receipt.nonFiscal"))}</small></footer></main>`;
+ return `<!doctype html><html lang="${escape(language)}"><head><meta charset="utf-8"><title>${escape(t("receipt.title",{number}))}</title><style>
  @page{size:${paper}mm auto;margin:2mm}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#000}
  body{font:12px/1.42 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace}
  .paper{width:${Number(paper)-4}mm;max-width:100%;margin:0 auto;padding:1mm 0 2mm;overflow-wrap:anywhere;break-after:page}
@@ -98,6 +100,6 @@ export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cash
  </style></head><body class="receipt-${chosenTemplate}">${Array.from({length:quantity},()=>paperBody).join('')}</body></html>`;
 }
 export function printReceipt(sale,options,onError){
- try{return printReportDocument(receiptHtml(sale,options),'POS Pro chek',onError)}
+ try{return printReportDocument(receiptHtml(sale,options),translate(normalizeLocale(options?.locale),'receipt.printTitle'),onError)}
  catch(error){onError?.(error)}
 }
