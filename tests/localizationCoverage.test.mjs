@@ -1,9 +1,11 @@
+import {installTestCatalogs} from '../scripts/load-localization-catalogs.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {auditLocalization,candidates,migratedFiles} from '../scripts/audit-localization.mjs';
 import {translate,LOCALES} from '../src/i18n/index.js';
 import {localizedAuthError} from '../src/i18n/authErrors.js';
 import {newPasswordError} from '../src/utils/passwordPolicy.js';
 import {formatPrice} from '../src/utils/formatPrice.js';
+installTestCatalogs();
 test('literal semantic keys used by UI exist in all three catalogs',()=>{
  const report=auditLocalization();assert.deepEqual(report.unknownKeys,[]);assert.ok(report.keys>=279);
  assert.ok(report.files>0);assert.ok(report.untranslated.length>0,'Legacy candidate inventory must remain visible until migration is finished');
