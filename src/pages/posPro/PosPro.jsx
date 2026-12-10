@@ -66,7 +66,7 @@ function Workspace({user,store}){
  const [activeProductId,setActiveProductId]=useState(null),[barcodeFocused,setBarcodeFocused]=useState(false);
  const searchRef=useRef(null),barcodeRef=useRef(null),queue=useRef(Promise.resolve()),pendingScans=useRef(0),active=useRef(true),actions=useRef(null),lastSale=useRef(null),summaryRequest=useRef(false);
  const totals=useMemo(()=>cartTotals(session.promotions.lines,session.cartPct),[session.promotions.lines,session.cartPct]);
- const display=useCustomerDisplay({business:settings.organization?.businessName||user.organizationName,branch:store.currentStore?.name,cart:session.promotions.lines,cartPct:session.cartPct,confirmedSale:session.receipt});
+ const display=useCustomerDisplay({locale,business:settings.organization?.businessName||user.organizationName,branch:store.currentStore?.name,cart:session.promotions.lines,cartPct:session.cartPct,confirmedSale:session.receipt});
  const options=workspaceReceiptOptions(settings,{locale,width,business:settings.organization?.businessName||user.organizationName||'ZENIX POS',branch:store.currentStore?.name,cashier:user.name});
  useEffect(()=>{const changed=()=>setKiosk(Boolean(document.fullscreenElement));document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed)},[]);
  useEffect(()=>{if(session.ready&&!modal&&!payment&&!camera&&!trackingId&&!session.receipt)barcodeRef.current?.focus()},[session.ready,modal,payment,camera,trackingId,session.receipt]);
