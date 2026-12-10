@@ -1,7 +1,7 @@
-import uzLatn from './catalogs/uz-Latn.js';
+import {CATALOG_KEY_COUNT} from './catalogManifest.js';
 export const DEFAULT_LOCALE='uz-Latn';
 export const LOCALES=Object.freeze(['uz-Latn','uz-Cyrl','ru']);
-const loaded={'uz-Latn':uzLatn};
+const loaded=Object.create(null);
 const pending=new Map();
 export const catalogs=loaded;
 export const normalizeLocale=value=>LOCALES.includes(value)?value:DEFAULT_LOCALE;
@@ -31,15 +31,18 @@ export function validateCatalogs(input=loaded){
 
 export function installLocale(locale,catalog){
  if(!LOCALES.includes(locale))throw Error('Unknown locale');
- const keys=Object.keys(uzLatn).sort();
- if(!catalog||JSON.stringify(Object.keys(catalog).sort())!==JSON.stringify(keys))throw Error('Translation keys differ: '+locale);
- for(const key of keys){const value=catalog[key];if(typeof value!=='string'||!value.trim()||value===key||JSON.stringify(parameters(value))!==JSON.stringify(parameters(uzLatn[key])))throw Error('Invalid translation: '+locale+':'+key)}
+ const baseline=loaded[DEFAULT_LOCALE],keys=Object.keys(catalog||{}).sort();
+ if(keys.length!==CATALOG_KEY_COUNT)throw Error('Translation keys differ: '+locale);
+ if(locale!==DEFAULT_LOCALE&&!baseline)throw Error('Default locale must load first');
+ if(!catalog||(baseline&&JSON.stringify(Object.keys(baseline).sort())!==JSON.stringify(keys)))throw Error('Translation keys differ: '+locale);
+ for(const key of keys){const value=catalog[key];if(!/^[A-Za-z][\w-]*\.[\w.-]+$/.test(key)||typeof value!=='string'||!value.trim()||value===key||(baseline&&JSON.stringify(parameters(value))!==JSON.stringify(parameters(baseline[key]))))throw Error('Invalid translation: '+locale+':'+key)}
  loaded[locale]=Object.freeze({...catalog});return loaded[locale];
 }
-const assetUrl=locale=>locale==='uz-Cyrl'?new URL('./catalogs/uz-Cyrl.json',import.meta.url):new URL('./catalogs/ru.json',import.meta.url);
+const assetUrl=locale=>locale===DEFAULT_LOCALE?new URL('./catalogs/uz-Latn.json',import.meta.url):locale==='uz-Cyrl'?new URL('./catalogs/uz-Cyrl.json',import.meta.url):new URL('./catalogs/ru.json',import.meta.url);
 export function loadLocale(locale,read=async url=>{const response=await fetch(url);if(!response.ok)throw Error('Locale request failed');return response.json()}){
  if(!LOCALES.includes(locale))return Promise.reject(Error('Unknown locale'));
  if(loaded[locale])return Promise.resolve(loaded[locale]);
+ if(locale!==DEFAULT_LOCALE&&!loaded[DEFAULT_LOCALE])return loadLocale(DEFAULT_LOCALE,read).then(()=>loadLocale(locale,read));
  if(!pending.has(locale))pending.set(locale,Promise.resolve().then(()=>read(assetUrl(locale))).then(data=>installLocale(locale,data)).finally(()=>pending.delete(locale)));
  return pending.get(locale);
 }
