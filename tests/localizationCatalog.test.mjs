@@ -1,5 +1,7 @@
+import {installTestCatalogs} from '../scripts/load-localization-catalogs.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {catalogs,LOCALES,translate,validateCatalogs,normalizeLocale} from '../src/i18n/index.js';
+installTestCatalogs();
 test('three catalogs use identical complete keys and parameter contracts',()=>{
  assert.ok(validateCatalogs()>=50);
  for(const locale of LOCALES)assert.ok(translate(locale,'common.page',{total:3501,page:2,pages:71}).includes('3501'));
