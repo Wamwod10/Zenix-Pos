@@ -1,3 +1,4 @@
+import {useLocale} from "../../i18n/LocaleContext";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { FiBarChart2, FiCreditCard, FiDollarSign, FiDownload, FiPackage, FiRefreshCw, FiShoppingCart, FiTrendingUp } from "react-icons/fi";
@@ -15,6 +16,7 @@ import { PageHeader, StatCard, StatusBadge, PremiumSelect, PremiumDateInput , Lo
 import ResponsiveChart from "../../components/ResponsiveChart";
 import {filterAnalyticsPeriod} from "./analyticsPeriod.js";
 import "./analytics.scss";
+import {profitEvidenceComplete} from "../dashboard/posGettingStarted";
 
 const presets = ["Bugun", "7 kun", "30 kun", "Bu oy", "Ixtiyoriy"];
 
@@ -31,6 +33,7 @@ export const buildAnalyticsProductMap = (sales) => {
 };
 
 function Analytics() {
+  const {t}=useLocale();
   const { returns:bootstrapReturns, inventoryState, stores, currentStoreId, effectiveWorkspaceSettings:workspaceSettings } = useStore();
   const [period, setPeriod] = useState("30 kun");
   const [store, setStore] = useBranchFilter(currentStoreId);
@@ -104,7 +107,9 @@ function Analytics() {
   const previousRevenue=previousSales.reduce((sum,sale)=>sum+saleNetRevenue(sale),0);
   const previousGross=previousSales.reduce((sum,sale)=>sum+saleNetProfit(sale),0);
   const previousNet=canCalculateNet?previousGross-previousExpenseTotal:null;
-  const previousAvg=previousSales.length?previousRevenue/previousSales.length:0;
+  const previousCount=previousSales.filter(sale=>sale._financialType!=="refund").length;
+  const previousAvg=previousCount?previousRevenue/previousCount:0;
+  const profitTrusted=!report.loading&&!summary.loading&&!report.error&&!summary.error&&report.aggregate?.costEvidence?.complete!==false&&summary.aggregate?.costEvidence?.complete!==false&&profitEvidenceComplete(saleRecords,summary.aggregate?.saleCount);
   const compareHint=(current,previous,fallback)=>{
     if(!previousRange)return fallback;
     if(Math.abs(Number(previous||0))<0.01)return Number(current||0)>0?"Oldingi davrda ma’lumot yo‘q":"O‘zgarish yo‘q";
@@ -147,7 +152,7 @@ function Analytics() {
   const dead = scopedInventory.filter((product) => !product.archived && !productSales(product) && Number(product.quantity) > 0).slice(0,5);
   const slow = scopedInventory.filter((product) => !product.archived && productSales(product) && productSales(product).qty <= 2 && Number(product.quantity) > 0).slice(0,5);
 
-  const compare = stores.filter((item) => item.active !== false).map((branch) => {
+  const compare = stores.filter((item) => item.active !== false&&(store==="all"||item.id===store)).map((branch) => {
     const branchSales = basePeriodSales
       .filter((sale) => matchesStore(sale, branch.id, stores))
       .map((sale) => scopedSale(sale, category === "all" ? null : categoryPredicate))
@@ -161,8 +166,8 @@ function Analytics() {
 
   const exportCsv = () => {
     const rows = [
-      ["Ko‘rsatkich","Qiymat"], ["Sof savdo",revenue], ["Yalpi foyda",gross], ["Xarajat",canCalculateNet ? expenseTotal : "Filtr sabab hisoblanmadi"],
-      ["Sof foyda",canCalculateNet ? net : "Filtr sabab hisoblanmadi"], ["Tranzaksiyalar",transactionCount], ["O‘rtacha chek",avg], ["Qaytarish",returnTotal],
+      ["Ko‘rsatkich","Qiymat"], ["Sof savdo",revenue], ["Yalpi foyda",profitTrusted?gross:"Tannarx dalillari yetarli emas"], ["Xarajat",canCalculateNet ? expenseTotal : "Filtr sabab hisoblanmadi"],
+      ["Hisoblangan natija",canCalculateNet&&profitTrusted ? net : "Hisoblash uchun dalillar yetarli emas"], ["Tranzaksiyalar",transactionCount], ["O‘rtacha chek",avg], ["Qaytarish",returnTotal],
     ];
     const csvCell=safeCsvCell;
     const csv = "\ufeff" + rows.map((row) => row.map(csvCell).join(",")).join("\n");
@@ -177,37 +182,37 @@ function Analytics() {
 
   return <div className="pro-page analytics-pro">
     {(report.error||summary.error)&&<div className="pro-alert danger" role="alert">{report.error||summary.error}</div>}
-    {(report.loading||summary.loading)&&<LoadingNotice>Hisobot yuklanmoqda…</LoadingNotice>}
-    <PageHeader title="Analitika" subtitle="Sof savdo, foyda, xarajat, qoldiq va qaytarishlarni bir xil hisoblash qoidasi bilan kuzating." actions={<button className="pro-btn secondary" onClick={exportCsv}><FiDownload/> CSV eksport</button>}/>
+    {(report.loading||summary.loading)&&<LoadingNotice>{t("common.reportLoading")}</LoadingNotice>}
+    <PageHeader title={t("nav.analytics")} subtitle={t("report.analyticsHint")} actions={<button className="pro-btn secondary" onClick={exportCsv}><FiDownload/> {t("common.csvExport")}</button>}/>
 
     <section className="analytics-filterbar pro-card">
       <div className="pro-tabs">{presets.map((item) => <button key={item} className={period === item ? "active" : ""} onClick={() => setPeriod(item)}>{item}</button>)}</div>
       {period === "Ixtiyoriy" && <><PremiumDateInput className="pro-date" value={from} onChange={(event) => setFrom(event.target.value)}/><PremiumDateInput className="pro-date" value={to} onChange={(event) => setTo(event.target.value)}/></>}
-      <PremiumSelect className="pro-select" aria-label="Filial" value={store} onChange={(event) => setStore(event.target.value)}><option value="all">Barcha filiallar</option>{stores.filter((item) => item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
-      <PremiumSelect className="pro-select" aria-label="Kategoriya" value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">Barcha kategoriyalar</option>{categories.map((item) => <option key={item}>{item}</option>)}</PremiumSelect>
-      <PremiumSelect className="pro-select" aria-label="Sotuvchi" value={seller} onChange={(event) => setSeller(event.target.value)}><option value="all">Barcha sotuvchilar</option>{sellers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
+      <PremiumSelect className="pro-select" aria-label={t("common.branch")} value={store} onChange={(event) => setStore(event.target.value)}><option value="all">{t("common.allBranches")}</option>{stores.filter((item) => item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
+      <PremiumSelect className="pro-select" aria-label={t("pos.category")} value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">{t("pos.allCategories")}</option>{categories.map((item) => <option key={item}>{item}</option>)}</PremiumSelect>
+      <PremiumSelect className="pro-select" aria-label={t("common.seller")} value={seller} onChange={(event) => setSeller(event.target.value)}><option value="all">{t("common.allSellers")}</option>{sellers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
     </section>
 
     <div className="pro-stat-grid analytics-kpis">
-      <StatCard icon={FiShoppingCart} label="Sof savdo" value={formatPrice(revenue)} hint={compareHint(revenue,previousRevenue,`${transactionCount} ta tranzaksiya`)} tone="blue"/>
-      <StatCard icon={FiTrendingUp} label="Yalpi foyda" value={formatPrice(gross)} hint={compareHint(gross,previousGross,`${revenue ? Math.round(gross / revenue * 100) : 0}% marja`)} tone="green"/>
-      <StatCard icon={FiCreditCard} label="Sof foyda" value={canCalculateNet ? formatPrice(net) : "—"} hint={canCalculateNet ? compareHint(net,previousNet,`Xarajat: ${formatPrice(expenseTotal)}`) : "Kategoriya/sotuvchi filterida xarajat taqsimlanmaydi"} tone="purple"/>
-      <StatCard icon={FiDollarSign} label="O‘rtacha chek" value={formatPrice(avg)} hint={compareHint(avg,previousAvg,storeLabel)} tone="orange"/>
+      <StatCard icon={FiShoppingCart} label={t("finance.netSales")} value={formatPrice(revenue)} hint={compareHint(revenue,previousRevenue,`${transactionCount} ta tranzaksiya`)} tone="blue"/>
+      <StatCard icon={FiTrendingUp} label="Yalpi foyda" value={profitTrusted?formatPrice(gross):"—"} hint={profitTrusted?compareHint(gross,previousGross,`${revenue ? Math.round(gross / revenue * 100) : 0}% marja`):"Tannarx dalillari yetarli emas"} tone="green"/>
+      <StatCard icon={FiCreditCard} label="Hisoblangan natija" value={canCalculateNet&&profitTrusted ? formatPrice(net) : "—"} hint={canCalculateNet&&profitTrusted ? compareHint(net,previousNet,`Xarajat: ${formatPrice(expenseTotal)} · Sof foyda emas`) : "Tannarx yoki xarajat dalillari yetarli emas"} tone="purple"/>
+      <StatCard icon={FiDollarSign} label={t("finance.averageCheck")} value={formatPrice(avg)} hint={compareHint(avg,previousAvg,storeLabel)} tone="orange"/>
     </div>
 
     <div className="analytics-grid-main">
-      <section className="pro-card chart-card wide"><div className="pro-card-head"><div><h2>Savdo va foyda trendi</h2><p>{period} · {storeLabel}</p></div></div><div className="chart-wrap"><ResponsiveChart><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value/1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Legend wrapperStyle={{fontSize:10}}/><Line type="monotone" dataKey="sales" name="Sof savdo" stroke="var(--primary)" strokeWidth={2.2}/><Line type="monotone" dataKey="profit" name="Yalpi foyda" stroke="#16a34a" strokeWidth={2}/>{canCalculateNet && <Line type="monotone" dataKey="expenses" name="Xarajat" stroke="#ef4444" strokeWidth={1.5}/>}</LineChart></ResponsiveChart></div></section>
-      <section className="pro-card chart-card"><div className="pro-card-head"><div><h2>To‘lovlar</h2><p>Pul tushumi; bonus alohida.</p></div></div>{loyaltyTender&&<p>Bonus: {formatPrice(loyaltyTender.net)} · Qaytarildi: {formatPrice(loyaltyTender.refunded)}</p>}<div className="chart-wrap pie">{paymentData.length ? <ResponsiveChart><PieChart><Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={78}>{paymentData.map((_,index) => <Cell key={index} fill={["#3b82f6","#8b5cf6","#f59e0b"][index % 3]}/>)}</Pie><Tooltip formatter={(value) => formatPrice(value)}/><Legend wrapperStyle={{fontSize:10}}/></PieChart></ResponsiveChart> : <div className="pro-empty">To‘lov ma’lumoti yo‘q</div>}</div></section>
+      <section className="pro-card chart-card wide"><div className="pro-card-head"><div><h2>Savdo va foyda trendi</h2><p>{period} · {storeLabel}</p></div></div><div className="chart-wrap"><ResponsiveChart><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value/1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Legend wrapperStyle={{fontSize:10}}/><Line type="monotone" dataKey="sales" name="Sof savdo" stroke="var(--primary)" strokeWidth={2.2}/>{profitTrusted&&<Line type="monotone" dataKey="profit" name="Yalpi foyda" stroke="#16a34a" strokeWidth={2}/>}{canCalculateNet && <Line type="monotone" dataKey="expenses" name="Xarajat" stroke="#ef4444" strokeWidth={1.5}/>}</LineChart></ResponsiveChart></div></section>
+      <section className="pro-card chart-card"><div className="pro-card-head"><div><h2>{t("common.payments")}</h2><p>{t("report.moneyHint")}</p></div></div>{loyaltyTender&&<p>Bonus: {formatPrice(loyaltyTender.net)} · Qaytarildi: {formatPrice(loyaltyTender.refunded)}</p>}<div className="chart-wrap pie">{paymentData.length ? <ResponsiveChart><PieChart><Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={78}>{paymentData.map((_,index) => <Cell key={index} fill={["#3b82f6","#8b5cf6","#f59e0b"][index % 3]}/>)}</Pie><Tooltip formatter={(value) => formatPrice(value)}/><Legend wrapperStyle={{fontSize:10}}/></PieChart></ResponsiveChart> : <div className="pro-empty">{t("report.noPayments")}</div>}</div></section>
     </div>
 
     <div className="analytics-grid-2">
-      <section className="pro-card chart-card"><div className="pro-card-head"><div><h2>Filiallar taqqoslash</h2><p>Tanlangan davr va filterlar bo‘yicha</p></div></div><div className="chart-wrap"><ResponsiveChart><BarChart data={compare}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="store" tick={{fontSize:9}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value/1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Bar dataKey="sales" name="Sof savdo" fill="var(--primary)" radius={[7,7,0,0]}/><Bar dataKey="profit" name="Yalpi foyda" fill="#16a34a" radius={[7,7,0,0]}/></BarChart></ResponsiveChart></div></section>
-      <section className="pro-card analytics-summary"><div className="pro-card-head"><div><h2>Biznes holati</h2><p>Tanlangan scope bo‘yicha</p></div></div><div className="insight-list"><div><FiPackage/><span><strong>Ombor qiymati</strong><small>{formatPrice(stockValue)}</small></span></div><div><FiRefreshCw/><span><strong>Qaytarishlar</strong><small>{returnedSales} ta savdo · {formatPrice(returnTotal)}</small></span></div><div><FiBarChart2/><span><strong>Qaytarish darajasi</strong><small>{revenue + returnTotal ? `${(returnTotal/(revenue + returnTotal)*100).toFixed(1)}%` : "0%"}</small></span></div></div></section>
+      <section className="pro-card chart-card"><div className="pro-card-head"><div><h2>Filiallar taqqoslash</h2><p>Tanlangan davr va filterlar bo‘yicha</p></div></div><div className="chart-wrap"><ResponsiveChart><BarChart data={compare}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="store" tick={{fontSize:9}}/><YAxis tick={{fontSize:9}} tickFormatter={(value) => `${Math.round(value/1000)}k`}/><Tooltip formatter={(value) => formatPrice(value)}/><Bar dataKey="sales" name="Sof savdo" fill="var(--primary)" radius={[7,7,0,0]}/>{profitTrusted&&<Bar dataKey="profit" name="Yalpi foyda" fill="#16a34a" radius={[7,7,0,0]}/>}</BarChart></ResponsiveChart></div></section>
+      <section className="pro-card analytics-summary"><div className="pro-card-head"><div><h2>{t("report.businessHealth")}</h2><p>{t("report.scope")}</p></div></div><div className="insight-list"><div><FiPackage/><span><strong>{t("report.inventoryValue")}</strong><small>{formatPrice(stockValue)}</small></span></div><div><FiRefreshCw/><span><strong>{t("history.returns")}</strong><small>{returnedSales} ta savdo · {formatPrice(returnTotal)}</small></span></div><div><FiBarChart2/><span><strong>{t("report.refundRate")}</strong><small>{revenue + returnTotal ? `${(returnTotal/(revenue + returnTotal)*100).toFixed(1)}%` : "0%"}</small></span></div></div></section>
     </div>
 
     <div className="analytics-bottom-grid">
-      <section className="pro-card"><div className="pro-card-head"><div><h2>Eng ko‘p sotilgan mahsulotlar</h2><p>Sof savdo summasi bo‘yicha</p></div></div><div className="rank-list">{topProducts.length ? topProducts.map((product,index) => <div key={product.id}><b>{index+1}</b><span><strong>{product.name}</strong><small>{product.qty} {product.unit}</small></span><em>{formatPrice(product.revenue)}</em></div>) : <div className="pro-empty">Savdo ma’lumoti yo‘q</div>}</div></section>
-      <section className="pro-card"><div className="pro-card-head"><div><h2>Sekin aylanayotgan qoldiq</h2><p>Tanlangan filialdagi mahsulotlar</p></div></div><div className="stock-risk-list">{dead.map((product) => <div key={product.id}><span><strong>{product.name}</strong><small>{product.quantity} {product.unit || "dona"} qoldiq</small></span><StatusBadge tone="danger">Sotilmagan</StatusBadge></div>)}{slow.map((product) => <div key={product.id}><span><strong>{product.name}</strong><small>{product.quantity} {product.unit || "dona"} qoldiq</small></span><StatusBadge tone="warning">Sekin</StatusBadge></div>)}{!dead.length && !slow.length && <div className="pro-empty">Riskli qoldiq topilmadi</div>}</div></section>
+      <section className="pro-card"><div className="pro-card-head"><div><h2>{t("report.topSales")}</h2><p>{t("report.byNetSales")}</p></div></div><div className="rank-list">{topProducts.length ? topProducts.map((product,index) => <div key={product.id}><b>{index+1}</b><span><strong>{product.name}</strong><small>{product.qty} {product.unit}</small></span><em>{formatPrice(product.revenue)}</em></div>) : <div className="pro-empty">{t("report.noSales")}</div>}</div></section>
+      <section className="pro-card"><div className="pro-card-head"><div><h2>{t("report.slowStock")}</h2><p>{t("report.branchProducts")}</p></div></div><div className="stock-risk-list">{dead.map((product) => <div key={product.id}><span><strong>{product.name}</strong><small>{product.quantity} {product.unit || "dona"} qoldiq</small></span><StatusBadge tone="danger">{t("report.unsold")}</StatusBadge></div>)}{slow.map((product) => <div key={product.id}><span><strong>{product.name}</strong><small>{product.quantity} {product.unit || "dona"} qoldiq</small></span><StatusBadge tone="warning">{t("report.slow")}</StatusBadge></div>)}{!dead.length && !slow.length && <div className="pro-empty">{t("report.noRiskyStock")}</div>}</div></section>
     </div>
   </div>;
 }
