@@ -1,3 +1,4 @@
+import {useLocale} from "../../i18n/LocaleContext";
 import {refundAttemptKey,prepareRefundReference,settleRefund} from "../../utils/refundAttempt";
 import {lineAmount,sumMoney,remainingPayment} from "../../utils/posMoney";
 import {createPosCatalogSearch,searchPosCatalog} from "../../utils/posCatalogSearch";
@@ -34,6 +35,7 @@ import "./sales.scss";
 
 const payLabels = { cash:"Naqd", card:"Karta", transfer:"O‘tkazma", split:"Aralash", credit:"Nasiya" };
 function Sales(){
+  const {locale}=useLocale();
   const {currentUser}=useAuth();
   const {undo,confirm}=useFeedback();
   const {
@@ -275,7 +277,7 @@ function Sales(){
   const minutesUntilClose=(toClockMinutes(businessClose)-toClockMinutes(localClock)+1440)%1440;
   const closeWarning=Boolean(activeShift&&warnBeforeClose>0&&minutesUntilClose<=warnBeforeClose);
   const receiptCopies=Math.max(1,Math.min(3,Number(workspaceSettings.receipt?.copies||1)));
-  const receiptOptionsFor=sale=>workspaceReceiptOptions(workspaceSettings,{branch:sale?.store||currentStore?.name||'',cashier:sale?.sellerName||currentUser?.name||'',copies:receiptCopies});
+  const receiptOptionsFor=sale=>workspaceReceiptOptions(workspaceSettings,{locale,branch:sale?.store||currentStore?.name||'',cashier:sale?.sellerName||currentUser?.name||'',copies:receiptCopies});
   const printConfirmedReceipt=sale=>{setReceiptPrintError('');printReceipt(sale,receiptOptionsFor(sale),error=>setReceiptPrintError(error?.message||'Chek chop etilmadi. Qayta urining.'))};
   const formatInputMoney=(value)=>value===""?"":new Intl.NumberFormat("uz-UZ",{maximumFractionDigits:0}).format(Math.max(0,Number(value||0)));
   const moneyDigits=(value)=>String(value||"").replace(/[^0-9]/g,"");
