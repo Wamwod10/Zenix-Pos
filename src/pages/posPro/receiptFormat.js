@@ -54,8 +54,8 @@ export function workspaceReceiptOptions({organization={},receipt={}}={},extra={}
 export function receiptHtml(sale,{width='80',business='ZENIX POS',branch='',cashier='',showLogo=true,logoData='',showCashier=true,showPaymentBreakdown=true,footer,locale='uz-Latn',timezone='Asia/Tashkent',dateFormat='DD.MM.YYYY',timeFormat='24',phone='',address='',showPhone=false,showAddress=false,template='classic',copies=1}={}){
  const language=normalizeLocale(locale),t=(key,params)=>translate(language,key,params),formatPrice=value=>formatProMoney(value,language);
  const paper=String(width);
- if(!['58','80'].includes(paper))throw Error('Unsupported receipt width');
- if(!sale||!Array.isArray(sale.items)||!sale.items.length)throw Error('Tasdiqlangan chek ma’lumotlari to‘liq emas');
+ if(!['58','80'].includes(paper))throw Error(language==='uz-Latn'?'Unsupported receipt width':t('receipt.unsupportedWidth'));
+ if(!sale||!Array.isArray(sale.items)||!sale.items.length)throw Error(t('receipt.incomplete'));
  const quantity=Math.max(1,Math.min(3,Math.floor(Number(copies)||1)));
  const chosenTemplate=['classic','compact','large'].includes(template)?template:'classic';
  const breakdown=paymentAmounts(sale), method=sale.paymentMethod||sale.metadata?.paymentMethod||'cash';
