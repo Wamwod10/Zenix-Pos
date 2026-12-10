@@ -6,14 +6,14 @@ export function customerDisplaySnapshot({business,branch,cart=[],cartPct=0,confi
  // Only customer-visible amounts, names, and quantities; never expose
  // customer identity, cashier ID, cost, inventory, payment or session secrets.
  const lines=confirmed?[]:cart.map(line=>({
-  name:text(line.name),quantity:text(line.cartQty)+' '+text(line.unit||'dona'),amount:formatProMoney(payableLineTotal(line,cartPct),locale)
+  name:text(line.name),quantity:text(line.cartQty)+' '+text(line.unit||translate(normalizeLocale(locale),'receipt.unit')),amount:formatProMoney(payableLineTotal(line,cartPct),locale)
  }));
- return {business:text(business||'ZENIX POS'),branch:text(branch),state:confirmed?'confirmed':lines.length?'cart':'idle',lines,
+ return {locale:normalizeLocale(locale),business:text(business||'ZENIX POS'),branch:text(branch),state:confirmed?'confirmed':lines.length?'cart':'idle',lines,
   total:formatProMoney(confirmed?confirmedSale.total??confirmedSale.saleTotal??0:totals.total,locale),
   discount:confirmed?'':totals.discount>0?formatProMoney(totals.discount,locale):''};
 }
 export function openCustomerDisplay(host=window,locale="uz-Latn"){
- const language=normalizeLocale(locale),t=(key,params)=>translate(language,key,params);
+ let language=normalizeLocale(locale);const t=(key,params)=>translate(language,key,params);
  const popup=host.open('','_blank','popup,width=980,height=740');
  if(!popup)throw Error(t('display.popupBlocked'));
  try{
@@ -27,6 +27,7 @@ export function openCustomerDisplay(host=window,locale="uz-Latn"){
   header.append(business,branch);section.append(status,list);footer.append(discount,caption,total);main.append(header,section,footer);doc.body.replaceChildren(main);
   return {closed:()=>popup.closed||popup.document!==doc,close:()=>popup.close(),focus:()=>popup.focus(),update(snapshot){
    if(popup.closed||popup.document!==doc)return false;
+   language=normalizeLocale(snapshot.locale||language);doc.title=t('display.title');doc.documentElement.lang=language;caption.textContent=t('receipt.total');
    business.textContent=snapshot.business;branch.textContent=snapshot.branch;
    status.textContent=snapshot.state==='confirmed'?t('display.thanks'):snapshot.state==='idle'?t('display.welcome'):t('display.purchases');
    status.className='state'+(snapshot.state==='confirmed'?' confirmed':'');
