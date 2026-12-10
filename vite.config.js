@@ -17,6 +17,9 @@ const pwaAssetPrecache=()=>({
     const dist=path.resolve('dist');
     const html=await fs.readFile(path.join(dist,'index.html'),'utf8');
     const urls=entryPrecacheAssets(html);
+    const baseLocale=(await fs.readdir(path.join(dist,'assets'))).filter(name=>/^uz-Latn-.+\.json$/.test(name));
+    if(baseLocale.length!==1)throw Error('Default locale asset missing');
+    urls.push('/assets/'+baseLocale[0]);
     if(!urls.some(url=>url.endsWith('.js'))||!urls.some(url=>url.endsWith('.css'))||urls.length>12){
       throw new Error('Unexpected PWA entry asset list; refuse to precache the entire application');
     }
