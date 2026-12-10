@@ -7,7 +7,7 @@ import {newPasswordError} from '../src/utils/passwordPolicy.js';
 import {formatPrice} from '../src/utils/formatPrice.js';
 installTestCatalogs();
 test('literal semantic keys used by UI exist in all three catalogs',()=>{
- const report=auditLocalization();assert.deepEqual(report.unknownKeys,[]);assert.ok(report.keys>=279);
+ const report=auditLocalization();assert.deepEqual(report.unknownKeys,[]);assert.ok(report.keys>=512);
  assert.ok(report.files>0);assert.ok(report.untranslated.length>0,'Legacy candidate inventory must remain visible until migration is finished');
 });
 test('migrated UI files contain no obvious remaining literal labels (heuristic)',()=>{
