@@ -11,7 +11,7 @@ test('optional catalogs load only on demand, reject incomplete data, deduplicate
  assert.equal(catalogs.ru,undefined);assert.throws(()=>translate('ru','nav.dashboard'),/not loaded/);
  const first=loadLocale('ru',read),second=loadLocale('ru',read);assert.equal(first,second);await first;assert.equal(calls,1);
  await loadLocale('ru',()=>{throw Error('must use cached catalog')});
- await loadLocale('uz-Cyrl',read);assert.equal(calls,2);assert.ok(validateCatalogs()>=512);
+ await loadLocale('uz-Cyrl',read);assert.equal(calls,2);assert.ok(validateCatalogs()>=870);
  await assert.rejects(loadLocale('unknown'),/Unknown locale/);
 });
 test('payment errors and receipt/display outputs use semantic localized text without mutating amounts or identity',async()=>{
