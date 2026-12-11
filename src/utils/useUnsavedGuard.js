@@ -1,7 +1,10 @@
+import {useLocale} from "../i18n/LocaleContext";
 import { useCallback, useEffect, useRef } from "react";
 import { useFeedback } from "../context/FeedbackContext";
 
-export default function useUnsavedGuard(dirty, message = "Saqlanmagan o‘zgarishlar bor. Chiqsangiz, ular yo‘qoladi.") {
+export default function useUnsavedGuard(dirty, suppliedMessage) {
+  const {t}=useLocale();
+  const message=suppliedMessage??t("feedback.unsavedDetail");
   const { confirm, registerUnsaved } = useFeedback();
   const guardId = useRef(`unsaved-${crypto.randomUUID()}`);
 
@@ -28,13 +31,13 @@ export default function useUnsavedGuard(dirty, message = "Saqlanmagan o‘zgaris
       return true;
     }
     const accepted = await confirm({
-      title: "Saqlanmagan o‘zgarishlar",
+      title: t("feedback.unsaved"),
       message,
-      confirmLabel: "O‘zgarishsiz chiqish",
-      cancelLabel: "Davom etish",
+      confirmLabel: t("feedback.discard"),
+      cancelLabel: t("common.continue"),
       tone: "danger",
     });
     if (accepted) action?.();
     return accepted;
-  }, [dirty, message, confirm]);
+  }, [dirty, message, confirm,t]);
 }

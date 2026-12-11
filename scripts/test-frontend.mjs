@@ -20,5 +20,5 @@ if(all&&!fs.existsSync(path.resolve("../backend/package.json"))){
   process.exit(1);
 }
 console.log(`Running ${selected.length} ${all?"combined":"standalone"} test files (${candidates.length-selected.length} cross-repo files excluded from standalone CI).`);
-const run=spawnSync(process.execPath,["--test",...selected.map(name=>path.join("tests",name))],{stdio:"inherit",env:process.env});
+const run=spawnSync(process.execPath,["--import","./scripts/preload-default-locale.mjs","--test",...selected.map(name=>path.join("tests",name))],{stdio:"inherit",env:process.env});
 process.exit(run.status??1);

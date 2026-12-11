@@ -1,3 +1,4 @@
+import {useLocale} from "../i18n/LocaleContext";
 import {useEffect,useRef} from 'react';
 import ZenixAIIcon from './ZenixAIIcon';
 
@@ -14,6 +15,7 @@ export function launcherPlacement({width,height,right=24,edge=24,size=48,obstacl
 }
 
 export default function ZenixAILauncher({open,hidden,onOpen}){
+ const {t}=useLocale();
  const ref=useRef(null);
  useEffect(()=>{
   const button=ref.current;if(!button||open||hidden)return;
@@ -39,7 +41,7 @@ export default function ZenixAILauncher({open,hidden,onOpen}){
   window.visualViewport?.addEventListener('resize',schedule);schedule();
   return()=>{window.cancelAnimationFrame(frame);observer?.disconnect();mutations?.disconnect();window.removeEventListener('resize',schedule);window.removeEventListener('scroll',schedule,true);window.visualViewport?.removeEventListener('resize',schedule)};
  },[open,hidden]);
- return <button ref={ref} className="zenix-ai-floating" type="button" onClick={onOpen} hidden={open||hidden} aria-label="ZENIX AI ochish" aria-expanded={open} aria-controls="zenix-ai-panel" aria-describedby="zenix-ai-launcher-tip">
-  <ZenixAIIcon/><span role="tooltip" id="zenix-ai-launcher-tip">ZENIX AI suhbatini ochish</span>
+ return <button ref={ref} className="zenix-ai-floating" type="button" onClick={onOpen} hidden={open||hidden} aria-label={t("ai.launch")} aria-expanded={open} aria-controls="zenix-ai-panel" aria-describedby="zenix-ai-launcher-tip">
+  <ZenixAIIcon/><span role="tooltip" id="zenix-ai-launcher-tip">{t("ai.launchHint")}</span>
  </button>;
 }

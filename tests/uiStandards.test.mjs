@@ -171,8 +171,8 @@ test("advanced table views persist order, width and saved presets", () => {
   assert.match(hook, /views:/);
   assert.match(hook, /saveView/);
   assert.match(hook, /applyView/);
-  assert.match(ui, /Tartib va kenglik/);
-  assert.match(ui, /Saqlangan ko‘rinishlar/);
+  assert.match(ui, /t\("ui\.orderWidth"\)/);
+  assert.match(ui, /t\("ui\.savedViews"\)/);
   assert.match(expenses, /orderedExpenseColumns/);
   assert.match(history, /orderedHistoryColumns/);
 });

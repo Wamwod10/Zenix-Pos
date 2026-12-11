@@ -17,6 +17,9 @@ const pwaAssetPrecache=()=>({
     const dist=path.resolve('dist');
     const html=await fs.readFile(path.join(dist,'index.html'),'utf8');
     const urls=entryPrecacheAssets(html);
+    const baseLocale=(await fs.readdir(path.join(dist,'assets'))).filter(name=>/^uz-Latn-.+\.json$/.test(name));
+    if(baseLocale.length!==1)throw Error('Default locale asset missing');
+    urls.push('/assets/'+baseLocale[0]);
     if(!urls.some(url=>url.endsWith('.js'))||!urls.some(url=>url.endsWith('.css'))||urls.length>12){
       throw new Error('Unexpected PWA entry asset list; refuse to precache the entire application');
     }
@@ -39,4 +42,9 @@ const lazyPageGroups={includeDependenciesRecursively:false,groups:[
     {name:'operations-center',test:/[\\/]src[\\/]pages[\\/](history|expenses|shifts|suppliers|customers)[\\/]/},
     {name:'chart-engine',test:/[\\/]node_modules[\\/](recharts|victory-vendor|d3-[^\\/]+)[\\/]/},
 ]};
-export default defineConfig({plugins:[react(),pwaAssetPrecache()],define:previewBuildDefines(),build:{rolldownOptions:{output:{codeSplitting:lazyPageGroups}}}})
+// SSR modules use an isolated module cache, so install the default data in that graph too.
+const ssrLocaleBootstrap=()=>({name:'zenix-ssr-locale-bootstrap',transform(code,id,options){
+ if(!options?.ssr||!id.replaceAll('\\','/').endsWith('/src/i18n/index.js'))return null;
+ return {code:"import ssrDefaultCatalog from './catalogs/uz-Latn.json';\n"+code+"\ninstallLocale(DEFAULT_LOCALE,ssrDefaultCatalog);",map:null};
+}});
+export default defineConfig({plugins:[react(),ssrLocaleBootstrap(),pwaAssetPrecache()],define:previewBuildDefines(),build:{rolldownOptions:{output:{codeSplitting:lazyPageGroups}}}})

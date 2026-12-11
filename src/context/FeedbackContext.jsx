@@ -1,3 +1,4 @@
+import {useLocale} from "../i18n/LocaleContext";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FiAlertTriangle, FiCheckCircle, FiInfo, FiX } from "react-icons/fi";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -7,6 +8,7 @@ const FeedbackContext = createContext(null);
 const iconForTone = (tone) => tone === "danger" || tone === "warning" ? FiAlertTriangle : tone === "success" ? FiCheckCircle : FiInfo;
 
 export function FeedbackProvider({ children }) {
+  const {t}=useLocale();
   const [items, setItems] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
   const confirmResolver = useRef(null);
@@ -47,28 +49,28 @@ export function FeedbackProvider({ children }) {
     return id;
   }, [dismiss]);
 
-  const undo = useCallback(({ title = "Amal bajarildi", message = "", onUndo, duration = 7000 } = {}) => notify({
+  const undo = useCallback(({ title = t("feedback.done"), message = "", onUndo, duration = 7000 } = {}) => notify({
     tone: "success",
     title,
     message,
-    actionLabel: "Bekor qilish",
+    actionLabel: t("common.cancel"),
     duration,
     onAction: onUndo,
-  }), [notify]);
+  }), [notify,t]);
 
   const confirm = useCallback((options = {}) => new Promise((resolve) => {
     confirmResolver.current?.(false);
     confirmResolver.current = resolve;
     setConfirmState({
-      title: options.title || "Davom etasizmi?",
-      message: options.message || "Bu amal muhim o‘zgarish kiritadi.",
-      confirmLabel: options.confirmLabel || "Tasdiqlash",
-      cancelLabel: options.cancelLabel || "Bekor qilish",
+      title: options.title || t("feedback.continueQuestion"),
+      message: options.message || t("feedback.importantChange"),
+      confirmLabel: options.confirmLabel || t("common.confirm"),
+      cancelLabel: options.cancelLabel || t("common.cancel"),
       tone: options.tone || "danger",
       requireText: options.requireText || "",
       requireTextLabel: options.requireTextLabel || "",
     });
-  }), []);
+  }), [t]);
 
   const resolveConfirm = useCallback((answer) => {
     const resolve = confirmResolver.current;
@@ -81,27 +83,27 @@ export function FeedbackProvider({ children }) {
     if (!id) return;
     if (!entry) { unsavedEntries.current.delete(id); return; }
     unsavedEntries.current.set(id, {
-      message: entry.message || "Saqlanmagan o‘zgarishlar bor. Chiqsangiz, ular yo‘qoladi.",
-      title: entry.title || "Saqlanmagan o‘zgarishlar",
+      message: entry.message || t("feedback.unsavedDetail"),
+      title: entry.title || t("feedback.unsaved"),
     });
-  }, []);
+  }, [t]);
 
   const guardNavigation = useCallback(async (action, options = {}) => {
     const entries = [...unsavedEntries.current.values()];
     if (!entries.length) { action?.(); return true; }
     const primary = entries[0] || {};
     const accepted = await confirm({
-      title: options.title || primary.title || "Saqlanmagan o‘zgarishlar",
+      title: options.title || primary.title || t("feedback.unsaved"),
       message: options.message || (entries.length > 1
-        ? `${primary.message || "Saqlanmagan o‘zgarishlar bor."} Yana ${entries.length - 1} ta ochiq forma saqlanmagan.`
-        : primary.message || "Saqlanmagan o‘zgarishlar bor. Chiqsangiz, ular yo‘qoladi."),
-      confirmLabel: options.confirmLabel || "O‘zgarishsiz chiqish",
-      cancelLabel: options.cancelLabel || "Davom etish",
+        ? t("feedback.moreUnsaved",{message:primary.message||t("feedback.unsavedShort"),count:entries.length-1})
+        : primary.message || t("feedback.unsavedDetail")),
+      confirmLabel: options.confirmLabel || t("feedback.discard"),
+      cancelLabel: options.cancelLabel || t("common.continue"),
       tone: "danger",
     });
     if (accepted) action?.();
     return accepted;
-  }, [confirm]);
+  }, [confirm,t]);
 
   const value = useMemo(() => ({ notify, undo, dismiss, confirm, registerUnsaved, guardNavigation }), [notify, undo, dismiss, confirm, registerUnsaved, guardNavigation]);
   return <FeedbackContext.Provider value={value}>
@@ -119,7 +121,7 @@ export function FeedbackProvider({ children }) {
             dismiss(item.id);
             item.onAction?.();
           }}>{item.actionLabel}</button>}
-          <button type="button" className="zenix-toast-close" aria-label="Xabarni yopish" onClick={() => dismiss(item.id)}><FiX /></button>
+          <button type="button" className="zenix-toast-close" aria-label={t("feedback.closeToast")} onClick={() => dismiss(item.id)}><FiX /></button>
         </div>;
       })}
     </div>

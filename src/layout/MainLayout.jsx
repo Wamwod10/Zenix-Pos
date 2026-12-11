@@ -1,3 +1,4 @@
+import {useLocale} from "../i18n/LocaleContext";
 import useWorkspaceAppearance from '../utils/useWorkspaceAppearance';
 import {launchPosPro} from '../utils/launchPosPro';
 import {FiLock} from 'react-icons/fi';
@@ -118,13 +119,14 @@ function MainLayout(){
   const countedStores=currentOrg?.planCode&&!currentOrg.legacy?stores.length:activeStores.length;
   const branchNeedsBilling=countedStores>=storeLimit;
 
-  const menuItems=isPlatform?[{title:"Platforma administratori",path:"/platform",icon:FiShield}]:[
-    {title:"Boshqaruv paneli",path:"/",icon:FiGrid,permission:"moduleDashboard",group:"Asosiy"},{title:"Kassa / Smena",path:"/shifts",icon:FiBriefcase,permission:"moduleShifts",group:"Savdo"},
-    {title:"Savdo",path:"/sales",icon:FiShoppingCart,permission:"moduleSales",group:"Savdo"},{title:"⚡ POS Pro",path:"/pos-pro",icon:FiShoppingCart,permission:"moduleSales",group:"Savdo"},{title:"Mijozlar",path:"/customers",icon:FiUser,permission:"moduleSales",group:"Savdo"},{title:"Savdo tarixi",path:"/history",icon:FiClock,permission:"moduleHistory",group:"Savdo"},
-    {title:"Mahsulotlar",path:"/products",icon:FiPackage,permission:"moduleProducts",group:"Ombor"},{title:"Ombor",path:"/inventory",icon:FiArchive,permission:"moduleInventory",group:"Ombor"},
-    {title:"Ta’minotchilar",path:"/suppliers",icon:FiTruck,permission:"moduleSuppliers",group:"Ombor"},{title:"Xarajatlar",path:"/expenses",icon:FiCreditCard,permission:"moduleExpenses",group:"Tahlil"},
-    {title:"Analitika",path:"/analytics",icon:FiBarChart2,permission:"moduleAnalytics",group:"Tahlil"},{title:"Sotuvchi tahlili",path:"/seller-analytics",icon:FiUserCheck,permission:"moduleSellerAnalytics",group:"Tahlil"},
-    {title:"Amallar tarixi",path:"/activity-log",icon:FiActivity,permission:"moduleActivityLog",group:"Boshqaruv"},{title:"Sozlamalar",path:"/settings",icon:FiSettings,permission:"moduleSettings",group:"Boshqaruv"},{title:"Tarif va to‘lovlar",path:"/billing",icon:FiCreditCard,permission:"moduleBilling",group:"Boshqaruv"},{title:"Yordam Markazi",path:"/help",icon:FiHelpCircle,group:"Boshqaruv"},
+  const {t}=useLocale();
+  const menuItems=isPlatform?[{title:t("nav.platform"),path:"/platform",icon:FiShield}]:[
+    {title:t("nav.dashboard"),path:"/",icon:FiGrid,permission:"moduleDashboard",group:t("group.main")},{title:t("nav.shifts"),path:"/shifts",icon:FiBriefcase,permission:"moduleShifts",group:t("group.sales")},
+    {title:t("nav.sales"),path:"/sales",icon:FiShoppingCart,permission:"moduleSales",group:t("group.sales")},{title:t("nav.posPro"),path:"/pos-pro",icon:FiShoppingCart,permission:"moduleSales",group:t("group.sales")},{title:t("nav.customers"),path:"/customers",icon:FiUser,permission:"moduleSales",group:t("group.sales")},{title:t("nav.history"),path:"/history",icon:FiClock,permission:"moduleHistory",group:t("group.sales")},
+    {title:t("nav.products"),path:"/products",icon:FiPackage,permission:"moduleProducts",group:t("group.inventory")},{title:t("nav.inventory"),path:"/inventory",icon:FiArchive,permission:"moduleInventory",group:t("group.inventory")},
+    {title:t("nav.suppliers"),path:"/suppliers",icon:FiTruck,permission:"moduleSuppliers",group:t("group.inventory")},{title:t("nav.expenses"),path:"/expenses",icon:FiCreditCard,permission:"moduleExpenses",group:t("group.analytics")},
+    {title:t("nav.analytics"),path:"/analytics",icon:FiBarChart2,permission:"moduleAnalytics",group:t("group.analytics")},{title:t("nav.sellerAnalytics"),path:"/seller-analytics",icon:FiUserCheck,permission:"moduleSellerAnalytics",group:t("group.analytics")},
+    {title:t("nav.activityLog"),path:"/activity-log",icon:FiActivity,permission:"moduleActivityLog",group:t("group.management")},{title:t("nav.settings"),path:"/settings",icon:FiSettings,permission:"moduleSettings",group:t("group.management")},{title:t("nav.billing"),path:"/billing",icon:FiCreditCard,permission:"moduleBilling",group:t("group.management")},{title:t("nav.help"),path:"/help",icon:FiHelpCircle,group:t("group.management")},
   ];
   const visibleMenu=isPlatform?menuItems:menuItems.filter(item=>{
     if(item.path==="/suppliers"&&businessFeatures?.supplierTracking===false)return false;
@@ -388,7 +390,7 @@ function MainLayout(){
     </div>
 
     <nav className="mobile-bottom-nav" aria-label="Mobil navigatsiya">
-      {mobileNavItems.map((item)=>{const Icon=item.icon;return <NavLink key={item.path} to={item.path} end={item.path==="/"} onClick={(event)=>{event.preventDefault();go(item.path)}} className={({isActive})=>isActive?"active":""}><Icon/><span>{item.title==="Boshqaruv paneli"?"Boshqaruv":item.title==="Kassa / Smena"?"Smena":item.title}</span></NavLink>})}
+      {mobileNavItems.map((item)=>{const Icon=item.icon;return <NavLink key={item.path} to={item.path} end={item.path==="/"} onClick={(event)=>{event.preventDefault();go(item.path)}} className={({isActive})=>isActive?"active":""}><Icon/><span>{item.path==="/" ? t("mobile.dashboard") : item.path==="/shifts" ? t("mobile.shifts") : item.title}</span></NavLink>})}
       <button type="button" className={mobileMoreActive||sidebarOpen?"active":""} onClick={()=>setSidebarOpen(true)}><FiMenu/><span>Yana</span></button>
     </nav>
 
