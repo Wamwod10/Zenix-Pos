@@ -402,7 +402,7 @@ function Settings(){
     addActivityLog({type:"settings",title:"Biznes turi tanlandi",description:type});
   };
   const sampleReceipt={saleNumber:"TEST",store:currentStore?.name||"Filial",sellerName:"Sinov kassiri",createdAt:new Date().toISOString(),paymentMethod:"cash",paymentBreakdown:{cash:205000},cashTendered:210000,change:5000,total:205000,items:[{name:"Mahsulot",quantity:1,unit:"dona",unitPrice:120000,lineTotal:120000},{name:"Mahsulot 2",quantity:1,unit:"dona",unitPrice:85000,lineTotal:85000}]};
-  const sampleReceiptOptions=workspaceReceiptOptions({organization:org,receipt});
+  const sampleReceiptOptions=workspaceReceiptOptions({organization:org,receipt},{locale});
   const printReceiptTest=()=>printReceipt(sampleReceipt,sampleReceiptOptions,error=>notify({tone:"warning",title:"Sinov cheki chop etilmadi",message:error.message}));
 
   return <div className="pro-page settings-pro"><PageHeader title={t("nav.settings")} subtitle={t("settings.subtitle")} actions={<><span role="status" className={`settings-autosave ${persistenceError?"failed":workspaceSaveState||"idle"}`}>{persistenceError?<FiAlertTriangle/>:workspaceSaveState==="saved"?<FiCheck/>:<FiClock/>} {workspaceSaveState==="conflict"?"Sozlamalar konflikti":persistenceError?"Serverda saqlanmadi":workspaceSaveState==="saving"?"Serverga saqlanmoqda...":workspaceSaveState==="saved"?"Ish maydoni saqlangan":"Ish maydoni holati"}</span><Link className="pro-btn secondary" to="/billing"><FiCreditCard/> {t("nav.billing")}</Link></>}/>

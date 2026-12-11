@@ -17,6 +17,7 @@ export function translate(locale,key,values={}){
 }
 export function validateCatalogs(input=loaded){
  const keys=Object.keys(input[DEFAULT_LOCALE]).sort();
+ if(keys.length!==CATALOG_KEY_COUNT)throw Error('Default catalog key count differs from manifest');
  for(const locale of LOCALES){
   const catalog=input[locale];
   if(!catalog||JSON.stringify(Object.keys(catalog).sort())!==JSON.stringify(keys))throw Error('Translation keys differ: '+locale);

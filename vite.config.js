@@ -42,4 +42,9 @@ const lazyPageGroups={includeDependenciesRecursively:false,groups:[
     {name:'operations-center',test:/[\\/]src[\\/]pages[\\/](history|expenses|shifts|suppliers|customers)[\\/]/},
     {name:'chart-engine',test:/[\\/]node_modules[\\/](recharts|victory-vendor|d3-[^\\/]+)[\\/]/},
 ]};
-export default defineConfig({plugins:[react(),pwaAssetPrecache()],define:previewBuildDefines(),build:{rolldownOptions:{output:{codeSplitting:lazyPageGroups}}}})
+// SSR modules use an isolated module cache, so install the default data in that graph too.
+const ssrLocaleBootstrap=()=>({name:'zenix-ssr-locale-bootstrap',transform(code,id,options){
+ if(!options?.ssr||!id.replaceAll('\\','/').endsWith('/src/i18n/index.js'))return null;
+ return {code:"import ssrDefaultCatalog from './catalogs/uz-Latn.json';\n"+code+"\ninstallLocale(DEFAULT_LOCALE,ssrDefaultCatalog);",map:null};
+}});
+export default defineConfig({plugins:[react(),ssrLocaleBootstrap(),pwaAssetPrecache()],define:previewBuildDefines(),build:{rolldownOptions:{output:{codeSplitting:lazyPageGroups}}}})
