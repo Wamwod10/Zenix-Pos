@@ -1,3 +1,4 @@
+import {useLocale} from "../../i18n/LocaleContext";
 import {memo,useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {FiX,FiMinus,FiMaximize2,FiMinimize2,FiPlus,FiArrowUp,FiBarChart2,FiPackage,FiTrendingUp,FiArchive,FiClock,FiChevronDown,FiShield,FiCopy,FiCheck} from 'react-icons/fi';
@@ -16,39 +17,43 @@ const actionData=response=>response?.action||response;
 const unresolved=action=>action.status==='EXECUTING'||action.uncertain;
 
 const ActionCard=memo(function ActionCard({action,writesEnabled,onAction,expired}){
+ const {t,locale}=useLocale();
  const state=expired?'EXPIRED':action.status,pending=state==='PENDING',preview=action.preview||{};
  const canConfirm=pending&&!action.uncertain&&writesEnabled&&action.type==='stock_receipt'&&Boolean(action.confirmationToken);
- return <section className="zenix-ai-action" aria-label="Kirimni tasdiqlash" data-status={state}>
+ return <section className="zenix-ai-action" aria-label={t("stock.receiveConfirm")} data-status={state}>
   <strong>Omborga kirim</strong>
-  <dl><div><dt>Mahsulot</dt><dd>{preview.productName||'—'}</dd></div><div><dt>Filial</dt><dd>{preview.storeName||'—'}</dd></div><div><dt>Ombor</dt><dd>{preview.warehouseName||'—'}</dd></div><div><dt>Miqdor</dt><dd>{preview.quantity??'—'} {preview.unit||''}</dd></div><div><dt>Tannarx</dt><dd>{preview.costPrice??'—'} so‘m</dd></div></dl>
-  {action.expiresAt&&<small>Tasdiqlash muddati: {new Date(action.expiresAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})} (Toshkent)</small>}
-  <p role="status">{actionLabels[state]||'Holatni tekshirish kerak'}</p>
+  <dl><div><dt>{t("receipt.product")}</dt><dd>{preview.productName||'—'}</dd></div><div><dt>{t("common.branch")}</dt><dd>{preview.storeName||'—'}</dd></div><div><dt>{t("nav.inventory")}</dt><dd>{preview.warehouseName||'—'}</dd></div><div><dt>{t("pos.quantity")}</dt><dd>{preview.quantity??'—'} {preview.unit||''}</dd></div><div><dt>{t("stock.cost")}</dt><dd>{preview.costPrice??'—'} so‘m</dd></div></dl>
+  {action.expiresAt&&<small>{t('ai.actionDeadline',{date:new Date(action.expiresAt).toLocaleString(locale==='uz-Latn'?'uz-UZ':locale,{timeZone:'Asia/Tashkent'})})}</small>}
+  <p role="status">{({PENDING:t('ai.actionPending'),EXECUTING:t('ai.actionExecuting'),SUCCEEDED:t('ai.actionDone'),CONFIRMED:t('ai.actionDone'),FAILED:t('ai.actionFailed'),CANCELLED:t('ai.actionCancelled'),EXPIRED:t('ai.actionExpired'),STALE:t('ai.actionStale')})[state]||t('ai.checkNeeded')}</p>
   {action.error&&<p className="zenix-ai-error" role="alert">{action.error}</p>}
-  {action.result?.receiptId&&['SUCCEEDED','CONFIRMED'].includes(state)&&<small>Kirim hujjati: {action.result.receiptId}</small>}
-  {pending&&!writesEnabled&&<small>Kirimni tasdiqlash hozir o‘chirilgan.</small>}
-  {pending&&<div className="zenix-ai-action-buttons"><button type="button" className="pro-btn primary" disabled={!canConfirm||action.checking} onClick={()=>onAction(action,'confirm')}>Tasdiqlash</button><button type="button" className="pro-btn" disabled={!action.confirmationToken||action.checking||action.uncertain} onClick={()=>onAction(action,'cancel')}>Bekor qilish</button></div>}
-  {(action.uncertain||state==='EXECUTING')&&<button type="button" className="pro-btn" disabled={action.checking} onClick={()=>onAction(action,'status')}>Holatni tekshirish</button>}
+  {action.result?.receiptId&&['SUCCEEDED','CONFIRMED'].includes(state)&&<small>{t('ai.receiptId',{id:action.result.receiptId})}</small>}
+  {pending&&!writesEnabled&&<small>{t("ai.writeDisabled")}</small>}
+  {pending&&<div className="zenix-ai-action-buttons"><button type="button" className="pro-btn primary" disabled={!canConfirm||action.checking} onClick={()=>onAction(action,'confirm')}>{t("common.confirm")}</button><button type="button" className="pro-btn" disabled={!action.confirmationToken||action.checking||action.uncertain} onClick={()=>onAction(action,'cancel')}>{t("common.cancel")}</button></div>}
+  {(action.uncertain||state==='EXECUTING')&&<button type="button" className="pro-btn" disabled={action.checking} onClick={()=>onAction(action,'status')}>{t("ai.checkStatus")}</button>}
  </section>;
 });
 
 // Completed report trees stay unchanged while typing, polling progress, or switching modes.
 // Live action controls remain outside this boundary so expiry and permissions still update.
 const ChatAnswerContent=memo(function ChatAnswerContent({message:m}){
+ const {t,locale}=useLocale();
  const contexts=aiReportContexts(m);
  return <><div className="zenix-ai-answer-label"><ZenixAIIcon/><strong>ZENIX AI</strong></div><p>{m.answer}</p>
-     {contexts.length>0&&<div className="zenix-ai-note" role="note" aria-label="Hisobot dalillari va hisob davri"><strong>Hisobot konteksti</strong>{contexts.map((ctx,index)=><p key={index}>Server hisoboti · {ctx.scope}{ctx.ownSales?' · Faqat o‘z savdolaringiz':''} · {ctx.periods.length?ctx.periods.join(' / '):'Hisob davri ko‘rsatilmagan'}</p>)}</div>}
+     {contexts.length>0&&<div className="zenix-ai-note" role="note" aria-label={t("ai.reportEvidence")}><strong>{t("ai.reportContext")}</strong>{contexts.map((ctx,index)=><p key={index}>{t('ai.serverReport')} · {ctx.scope}{ctx.ownSales?' · '+t('ai.ownSales'):''} · {ctx.periods.length?ctx.periods.join(' / '):t('ai.periodUnknown')}</p>)}</div>}
      {aiMessageBlocks(m).map((block,i)=><section className="zenix-ai-note" key={i}>{block.text&&<p>{block.text}</p>}{block.facts.length>0&&<ul>{block.facts.map((fact,j)=><li key={fact.id+'-'+j}>{fact.text}</li>)}</ul>}</section>)}
-     {(aiMessageReports(m).length>0||m.insights?.length>0)&&<details className="zenix-ai-history zenix-ai-report-details"><summary>Batafsil ma’lumotlar</summary>
-     {aiMessageReports(m).map((report,reportIndex)=><section className="zenix-ai-report" key={reportIndex}><small>{report.from&&report.to&&!report.facts?.some(f=>f.from||f.to)&&!report.tables?.some(t=>t.from||t.to)&&<>{report.from} — {report.to} · </>}{report.storeId?'Tanlangan filial':'Barcha filiallar'}{report.sellerScoped?' · Faqat o‘z savdolaringiz':''}</small><div className="zenix-ai-facts">{report.facts?.map(f=><div key={f.id}><small>{f.label}{(f.from||f.to)&&<> · {f.from||"—"} — {f.to||"—"}</>}</small><strong>{aiFactValue(f)}</strong></div>)}</div>
-     {report.tables?.map((t,i)=><div className="zenix-ai-table" key={i}><table><caption>{t.title}{(t.from||t.to)&&<> · {t.from||"—"} — {t.to||"—"}</>}</caption><thead><tr>{t.columns.map((col,j)=><th key={j}>{col}</th>)}</tr></thead><tbody>{t.rows.map((row,j)=><tr key={j}>{row.map((cell,k)=><td key={k}>{cell??'Ma’lumot yetarli emas'}</td>)}</tr>)}</tbody></table>{!t.rows.length&&<p>Ushbu davrda mos ma’lumot topilmadi.</p>}</div>)}</section>)}
+     {(aiMessageReports(m).length>0||m.insights?.length>0)&&<details className="zenix-ai-history zenix-ai-report-details"><summary>{t("ai.details")}</summary>
+     {aiMessageReports(m).map((report,reportIndex)=><section className="zenix-ai-report" key={reportIndex}><small>{report.from&&report.to&&!report.facts?.some(f=>f.from||f.to)&&!report.tables?.some(t=>t.from||t.to)&&<>{report.from} — {report.to} · </>}{report.storeId?t('ai.selectedBranch'):t('common.allBranches')}{report.sellerScoped?' · '+t('ai.ownSales'):''}</small><div className="zenix-ai-facts">{report.facts?.map(f=><div key={f.id}><small>{f.label}{(f.from||f.to)&&<> · {f.from||"—"} — {f.to||"—"}</>}</small><strong>{aiFactValue(f)}</strong></div>)}</div>
+     {report.tables?.map((t,i)=><div className="zenix-ai-table" key={i}><table><caption>{t.title}{(t.from||t.to)&&<> · {t.from||"—"} — {t.to||"—"}</>}</caption><thead><tr>{t.columns.map((col,j)=><th key={j}>{col}</th>)}</tr></thead><tbody>{t.rows.map((row,j)=><tr key={j}>{row.map((cell,k)=><td key={k}>{cell??t('ai.insufficient')}</td>)}</tr>)}</tbody></table>{!t.rows.length&&<p>{t("ai.noPeriodData")}</p>}</div>)}</section>)}
      {[...aiMessageReports(m).flatMap(report=>report.notes||[]),...(m.insights||[])].map((text,i)=><p className="zenix-ai-note" key={i}>{text}</p>)}
      </details>}</>;
 });
 
 // Keep transcript traversal out of composer, progress, and mode updates.
-const ChatHistory=memo(function ChatHistory({messages,follow}){return <>{messages.length>0&&<details className="zenix-ai-history"><summary><FiClock aria-hidden="true"/> Joriy suhbat · {messages.length} savol</summary><ol>{messages.map(m=><li key={m.id}><button type="button" onClick={()=>{follow.current=false;document.getElementById(`ai-message-${m.id}`)?.scrollIntoView({block:'start',behavior:'instant'})}}>{m.question}</button></li>)}</ol></details>}</>});
+const ChatHistory=memo(function ChatHistory({messages,follow}){
+ const {t,locale}=useLocale();return <>{messages.length>0&&<details className="zenix-ai-history"><summary><FiClock aria-hidden="true"/> {t('ai.chatCount',{count:messages.length})}</summary><ol>{messages.map(m=><li key={m.id}><button type="button" onClick={()=>{follow.current=false;document.getElementById(`ai-message-${m.id}`)?.scrollIntoView({block:'start',behavior:'instant'})}}>{m.question}</button></li>)}</ol></details>}</>});
 
 const CopyAnswerButton=memo(function CopyAnswerButton({message}){
+ const {t,locale}=useLocale();
  const [copyState,setCopyState]=useState('ready');
  const text=aiCopyText(message);
  if(!text)return null;
@@ -59,15 +64,17 @@ const CopyAnswerButton=memo(function CopyAnswerButton({message}){
    setCopyState('copied');
   }catch{setCopyState('failed')}
  };
- const label=copyState==='copied'?'Nusxalandi':copyState==='failed'?'Nusxalab bo‘lmadi':'Javobni nusxalash';
+ const label=copyState==='copied'?t('ai.copied'):copyState==='failed'?t('ai.copyFailed'):t('ai.copyAnswer');
  return <div className="zenix-ai-action-buttons"><button type="button" className="pro-btn" onClick={onCopy} aria-label={label} aria-live="polite">{copyState==='copied'?<FiCheck aria-hidden="true"/>:<FiCopy aria-hidden="true"/>}{' '}{label}</button></div>;
 });
 
-const ChatMessages=memo(function ChatMessages({messages,writesEnabled,onAction,now}){return <>{messages.map(m=><article id={`ai-message-${m.id}`} key={m.id}><div className="zenix-ai-user-label">Siz</div><p className="zenix-ai-question">{m.question}</p><div className="zenix-ai-answer"><ChatAnswerContent message={m}/><CopyAnswerButton message={m}/>
+const ChatMessages=memo(function ChatMessages({messages,writesEnabled,onAction,now}){
+ const {t,locale}=useLocale();return <>{messages.map(m=><article id={`ai-message-${m.id}`} key={m.id}><div className="zenix-ai-user-label">{t("ai.you")}</div><p className="zenix-ai-question">{m.question}</p><div className="zenix-ai-answer"><ChatAnswerContent message={m}/><CopyAnswerButton message={m}/>
      {m.actions?.map(action=><ActionCard key={action.id} action={action} writesEnabled={writesEnabled} onAction={onAction} expired={action.status==='PENDING'&&(!Number.isFinite(Date.parse(action.expiresAt))||Date.parse(action.expiresAt)<=now)}/>)}
     </div></article>)}</>});
 
 function Chat({scope,onScope,stores,locked,open,mode,onModeChange,onClose}){
+ const {t,locale}=useLocale();
  const [progress,setProgress]=useState(null),progressPoll=useRef(null);
  const stopProgress=useCallback(()=>{const poll=progressPoll.current;if(poll){poll.active=false;clearTimeout(poll.timer);poll.controller?.abort();progressPoll.current=null}},[]);
  useEffect(()=>()=>stopProgress(),[stopProgress]);
@@ -167,45 +174,46 @@ function Chat({scope,onScope,stores,locked,open,mode,onModeChange,onClose}){
  }
  return <>
   <header className="zenix-ai-panel-head">
-   <div className="zenix-ai-brand"><span className="zenix-ai-mark"><ZenixAIIcon/></span><div><strong>ZENIX AI</strong><small>Biznes yordamchingiz</small></div></div>
+   <div className="zenix-ai-brand"><span className="zenix-ai-mark"><ZenixAIIcon/></span><div><strong>ZENIX AI</strong><small>{t("ai.assistant")}</small></div></div>
    <span className="zenix-ai-state" data-state={state.key} role="status"><i aria-hidden="true"/>{state.label}</span>
    <div className="zenix-ai-panel-controls">
-    <button className="zenix-ai-new" type="button" disabled={busy||unsettled||pending||resetBusy} onClick={newChat} title="Yangi suhbat"><FiPlus aria-hidden="true"/><span>Yangi suhbat</span></button>
-    <button type="button" onClick={onClose} aria-label="AI panelini minimallashtirish" title="Minimallashtirish"><FiMinus aria-hidden="true"/></button>
+    <button className="zenix-ai-new" type="button" disabled={busy||unsettled||pending||resetBusy} onClick={newChat} title={t("ai.newChat")}><FiPlus aria-hidden="true"/><span>{t("ai.newChat")}</span></button>
+    <button type="button" onClick={onClose} aria-label={t("ai.minimizePanel")} title={t("ai.minimize")}><FiMinus aria-hidden="true"/></button>
     <button type="button" onClick={()=>onModeChange(mode==='expanded'?'compact':'expanded')} aria-label={mode==='expanded'?'Ixcham panelga o‘tish':'Keng workspace ochish'} title={mode==='expanded'?'Ixcham panel':'Keng workspace'}>{mode==='expanded'?<FiMinimize2 aria-hidden="true"/>:<FiMaximize2 aria-hidden="true"/>}</button>
-    <button type="button" onClick={onClose} aria-label="AI panelini yopish" title="Yopish"><FiX aria-hidden="true"/></button>
+    <button type="button" onClick={onClose} aria-label={t("ai.closePanel")} title={t("common.close")}><FiX aria-hidden="true"/></button>
    </div>
   </header>
   <div className="zenix-ai-context">
    <div className="zenix-ai-summary"><FiShield aria-hidden="true"/><strong>{status?.planCode||'Tarif'}</strong><span>{status?`${status.remaining} / ${status.limit} ta so‘rov qoldi`:statusLoading?'Holat yuklanmoqda…':'Holat olinmadi'}</span>{status?.resetsAt&&<span className="zenix-ai-reset-date" title={`Limit yangilanishi: ${new Date(status.resetsAt).toLocaleString('uz-UZ',{timeZone:'Asia/Tashkent'})} (Toshkent)`}><FiClock aria-hidden="true"/></span>}</div>
-   <div className="zenix-ai-scope">{!locked?<PremiumSelect value={scope} disabled={busy||pending||unsettled} onChange={event=>void changeScope(event.target.value)} aria-label="AI filial doirasi"><option value="">Barcha filiallar</option>{stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</PremiumSelect>:<span>{stores.find(s=>s.id===scope)?.name||'Biriktirilgan filial'}</span>}</div>
-   {canBill&&<Link className="zenix-ai-billing" to="/billing">Tarif va to‘lovlar</Link>}
+   <div className="zenix-ai-scope">{!locked?<PremiumSelect value={scope} disabled={busy||pending||unsettled} onChange={event=>void changeScope(event.target.value)} aria-label={t("ai.branchScope")}><option value="">{t("common.allBranches")}</option>{stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</PremiumSelect>:<span>{stores.find(s=>s.id===scope)?.name||'Biriktirilgan filial'}</span>}</div>
+   {canBill&&<Link className="zenix-ai-billing" to="/billing">{t("nav.billing")}</Link>}
   </div>
-  <div className="zenix-ai-scope-note">Suhbat doirasi: <strong>{stores.find(s=>s.id===scope)?.name||(locked?'Biriktirilgan filial':'Barcha filiallar')}</strong><span> · Filial almashsa, yangi suhbat boshlanadi.</span></div>
+  <div className="zenix-ai-scope-note">{t("ai.scope")} <strong>{stores.find(s=>s.id===scope)?.name||(locked?'Biriktirilgan filial':'Barcha filiallar')}</strong><span> {t("ai.branchChange")}</span></div>
   {!status&&<button className="pro-btn zenix-ai-retry-status" type="button" onClick={retryStatus} disabled={statusLoading}>{statusLoading?'Yuklanmoqda…':'Holatni qayta yuklash'}</button>}
   {blocked&&<div className="pro-card zenix-ai-notice" role="status"><p>{blocked}</p>{status.enabled&&canBill&&(!status.limit||status.remaining<=0)&&<Link className="pro-btn primary" to="/billing">Tarifni oshirish</Link>}</div>}
   <div className="zenix-ai-chat">
    <div className="zenix-ai-scroll" ref={scroller} onScroll={()=>{follow.current=shouldFollowChat(scroller.current);if(follow.current)setNewReply(false)}}>
-   {!messages.length&&<section className="zenix-ai-welcome"><span className="zenix-ai-welcome-mark"><ZenixAIIcon/></span><small>BIZNESINGIZ UCHUN ISHONCHLI YORDAMCHI</small><h1>Bugun biznesingiz uchun<br/>nima qilamiz?</h1><p>Savollaringizga javob olishingiz, biznesingizni tahlil qilishingiz yoki xavfsiz amallarni tayyorlashingiz mumkin.</p>
+   {!messages.length&&<section className="zenix-ai-welcome"><span className="zenix-ai-welcome-mark"><ZenixAIIcon/></span><small>{t("ai.heroLabel")}</small><h1>{t("ai.heroStart")}<br/>{t("ai.heroEnd")}</h1><p>{t("ai.heroHint")}</p>
     <div className="zenix-ai-suggestion-cards">{cards.map(card=>{const Icon={sales:FiBarChart2,stock:FiPackage,profit:FiTrendingUp,receipt:FiArchive}[card.id];return <button type="button" key={card.id} disabled={busy||Boolean(blocked)} onClick={()=>{setQuestion(card.question);input.current?.focus()}}><Icon aria-hidden="true"/><span><strong>{card.title}</strong><small>{card.question}</small></span><span className="zenix-ai-card-arrow" aria-hidden="true">↗</span></button>})}</div>
-    {Boolean(status?.suggestions?.length)&&<details className="zenix-ai-examples"><summary>Ko‘proq savollar <FiChevronDown aria-hidden="true"/></summary><div className="zenix-ai-suggestions" aria-label="Tavsiya etilgan savollar">{status.suggestions.map(s=><button type="button" key={s.topic} disabled={busy||Boolean(blocked)} onClick={()=>{setQuestion(s.question);input.current?.focus()}}>{s.question}</button>)}</div></details>}
+    {Boolean(status?.suggestions?.length)&&<details className="zenix-ai-examples"><summary>{t("ai.moreQuestions")} <FiChevronDown aria-hidden="true"/></summary><div className="zenix-ai-suggestions" aria-label={t("ai.suggestions")}>{status.suggestions.map(s=><button type="button" key={s.topic} disabled={busy||Boolean(blocked)} onClick={()=>{setQuestion(s.question);input.current?.focus()}}>{s.question}</button>)}</div></details>}
    </section>}
    <ChatHistory messages={messages} follow={follow}/>
-   <div className="zenix-ai-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Suhbat xabarlari">
+   <div className="zenix-ai-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label={t("ai.messages")}>
     <ChatMessages messages={messages} writesEnabled={status?.writesEnabled===true} onAction={runAction} now={now}/>
     {busy&&<div className="zenix-ai-thinking" role="status"><ZenixAIIcon/><span>{aiProgressLabel(progress)}</span></div>}<div ref={bottom}/>
    </div>
    </div>
-   {newReply&&<button className="zenix-ai-new-reply" type="button" onClick={()=>{follow.current=true;scroller.current.scrollTop=scroller.current.scrollHeight;setNewReply(false)}}>Yangi javobga o‘tish ↓</button>}
+   {newReply&&<button className="zenix-ai-new-reply" type="button" onClick={()=>{follow.current=true;scroller.current.scrollTop=scroller.current.scrollHeight;setNewReply(false)}}>{t("ai.newReply")}</button>}
    {error&&<p role="alert" className="zenix-ai-error">{error}</p>}
-   {conversationExpired&&<button type="button" className="pro-btn" disabled={busy} onClick={restartExpiredConversation}>Yangi suhbatda davom etish</button>}
-   <form onSubmit={submit} className="zenix-ai-compose" aria-busy={busy}><label htmlFor="zenix-ai-question" className="zenix-ai-sr-only">Savolingiz</label><textarea ref={input} id="zenix-ai-question" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&!event.repeat){event.preventDefault();event.currentTarget.form.requestSubmit()}}} maxLength={1000} rows={2} disabled={busy||Boolean(blocked)||!status} placeholder="Biznesingiz haqida savol yoki buyruq yozing..." aria-describedby="zenix-ai-composer-help"/><div className="zenix-ai-compose-footer"><small id="zenix-ai-composer-help">Enter — yuborish <span>· Shift + Enter — yangi qator</span></small><button className="pro-btn primary" type="submit" aria-label={busy?'Tahlil qilinmoqda…':error?'Qayta urinish':'Yuborish'} title={error?'Qayta urinish':'Yuborish'} disabled={busy||conversationExpired||Boolean(blocked)||!status||!question.trim()}><FiArrowUp aria-hidden="true"/><span className="zenix-ai-sr-only">{busy?'Tahlil qilinmoqda…':error?'Qayta urinish':'Yuborish'}</span></button></div></form>
-   <small className="zenix-ai-safety"><FiShield aria-hidden="true"/>ZENIX AI amallarni bajarishdan oldin tasdiqlashingizni so‘raydi.</small>
+   {conversationExpired&&<button type="button" className="pro-btn" disabled={busy} onClick={restartExpiredConversation}>{t("ai.continueNew")}</button>}
+   <form onSubmit={submit} className="zenix-ai-compose" aria-busy={busy}><label htmlFor="zenix-ai-question" className="zenix-ai-sr-only">{t("ai.question")}</label><textarea ref={input} id="zenix-ai-question" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.nativeEvent.isComposing&&!event.repeat){event.preventDefault();event.currentTarget.form.requestSubmit()}}} maxLength={1000} rows={2} disabled={busy||Boolean(blocked)||!status} placeholder={t("ai.placeholder")} aria-describedby="zenix-ai-composer-help"/><div className="zenix-ai-compose-footer"><small id="zenix-ai-composer-help">{t("ai.enterSend")} <span>{t("ai.shiftEnter")}</span></small><button className="pro-btn primary" type="submit" aria-label={busy?t('ai.analyzing'):error?t('common.retry'):t('ai.send')} title={error?t('common.retry'):t('ai.send')} disabled={busy||conversationExpired||Boolean(blocked)||!status||!question.trim()}><FiArrowUp aria-hidden="true"/><span className="zenix-ai-sr-only">{busy?t('ai.analyzing'):error?t('common.retry'):t('ai.send')}</span></button></div></form>
+   <small className="zenix-ai-safety"><FiShield aria-hidden="true"/>{t("ai.confirmationHint")}</small>
   </div>
  </>;
 }
 
 export default function ZenixAI({open,mode='expanded',onModeChange,onClose}){
+ const {t,locale}=useLocale();
  const {currentUser}=useAuth(),{currentStoreId,stores}=useStore();
  const [scope,setScope]=useState(currentStoreId||''),[activated,setActivated]=useState(open);
  const panel=useRef(null),previousFocus=useRef(null);
@@ -215,7 +223,7 @@ export default function ZenixAI({open,mode='expanded',onModeChange,onClose}){
  useEffect(()=>{if(!open)return;setActivated(true);previousFocus.current=document.activeElement;const frame=requestAnimationFrame(()=>panel.current?.querySelector('button:not(:disabled)')?.focus());return()=>{window.cancelAnimationFrame(frame);previousFocus.current?.isConnected&&previousFocus.current.focus()}},[open]);
  useEffect(()=>{if(!modal)return;const nodes=[...document.querySelectorAll('.header,main.content,.sidebar,.mobile-bottom-nav')],before=nodes.map(n=>n.inert);nodes.forEach(n=>{n.inert=true});const overflow=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{nodes.forEach((n,i)=>{n.inert=before[i]});document.body.style.overflow=overflow}},[modal]);
  const locked=['CASHIER','SALES','WAREHOUSE'].includes(currentUser?.appRole);
- return <aside id="zenix-ai-panel" className={`zenix-ai zenix-ai-panel zenix-ai-${mode==='expanded'?'workspace':'compact'}`} ref={panel} hidden={!open} role={mode==='expanded'?'main':modal?'dialog':'complementary'} aria-modal={modal||undefined} aria-label="ZENIX AI yordamchi" onKeyDown={event=>{
+ return <aside id="zenix-ai-panel" className={`zenix-ai zenix-ai-panel zenix-ai-${mode==='expanded'?'workspace':'compact'}`} ref={panel} hidden={!open} role={mode==='expanded'?'main':modal?'dialog':'complementary'} aria-modal={modal||undefined} aria-label={t("ai.accessibleName")} onKeyDown={event=>{
   if(!panel.current?.contains(event.target))return;
   event.stopPropagation();if(event.key==='Escape'){event.preventDefault();onClose()}
   if(modal&&event.key==='Tab'){

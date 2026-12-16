@@ -24,7 +24,7 @@ test("product and receiving flows use server barcode generation and duplicate bl
   assert.match(products,/isBarcodeDuplicate/);
   assert.match(products,/generateBarcode/);
   assert.match(products,/generateProductBarcode/);
-  assert.match(products,/Yaratish/);
+  assert.match(products,/t\("common\.create"\)/);
   assert.match(inventory,/isBarcodeDuplicate/);
   assert.match(inventory,/generateBarcode/);
   assert.match(inventory,/generateReceiveBarcode/);

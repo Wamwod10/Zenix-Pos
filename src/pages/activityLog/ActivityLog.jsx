@@ -1,3 +1,4 @@
+import {useLocale} from "../../i18n/LocaleContext";
 import {api} from "../../services/apiClient";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -45,6 +46,7 @@ const activityDetailDefs=[
 ];
 
 function ActivityLog() {
+ const {t}=useLocale();
   const { stores, currentStoreId, effectiveWorkspaceSettings:workspaceSettings } = useStore();
   const [activityLogs,setActivityLogs]=useState([]),[offset,setOffset]=useState(0),[hasMore,setHasMore]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState("");
   const [activeFilter, setActiveFilter] = useState("all");
@@ -88,29 +90,29 @@ function ActivityLog() {
   };
 
   return <div className="pro-page activity-log-page">
-    <PageHeader title="Amallar tarixi" subtitle="Kim, qachon va qaysi filialda muhim o‘zgarish qilganini kuzating."/>
+    <PageHeader title={t("nav.activityLog")} subtitle={t("activity.subtitle")}/>
 
     <div className="pro-stat-grid activity-summary">
-      <StatCard icon={FiActivity} label="Yuklangan amallar" value={activityLogs.length} hint="Joriy audit sahifasi" tone="blue"/>
-      <StatCard icon={FiRefreshCw} label="Bugungi amallar" value={todayCount} hint={todayKey.split("-").reverse().join(".")} tone="green"/>
-      <StatCard icon={FiCreditCard} label="Moliyaviy amallar" value={moneyCount} hint="Savdo, qaytarish, xarajat" tone="purple"/>
-      <StatCard icon={FiArchive} label="Ombor amallari" value={stockCount} hint="Qoldiq, kirim, transfer" tone="orange"/>
+      <StatCard icon={FiActivity} label={t("activity.loaded")} value={activityLogs.length} hint={t("activity.currentPage")} tone="blue"/>
+      <StatCard icon={FiRefreshCw} label={t("activity.today")} value={todayCount} hint={todayKey.split("-").reverse().join(".")} tone="green"/>
+      <StatCard icon={FiCreditCard} label={t("activity.financial")} value={moneyCount} hint={t("activity.financeHint")} tone="purple"/>
+      <StatCard icon={FiArchive} label={t("activity.inventory")} value={stockCount} hint={t("activity.inventoryHint")} tone="orange"/>
     </div>
 
     <section className="pro-card activity-panel">
       <div className="activity-toolbar">
-        <div className="pro-search"><FiSearch/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Amal, xodim yoki filial qidiring..."/></div>
-        <PremiumSelect className="pro-select" value={period} onChange={(event) => setPeriod(event.target.value)}><option value="1">Bugun</option><option value="7">7 kun</option><option value="30">30 kun</option><option value="all">Barcha davr</option><option value="custom">Sana oraligi</option></PremiumSelect>
-        <PremiumDateInput aria-label="Audit boshlanish sanasi" value={from} onChange={event=>{setFrom(event.target.value);setPeriod('custom')}}/>
-        <PremiumDateInput aria-label="Audit tugash sanasi" value={to} onChange={event=>{setTo(event.target.value);setPeriod('custom')}}/>
-        <PremiumSelect className="pro-select" value={store} onChange={(event) => setStore(event.target.value)}><option value="all">Barcha filiallar</option>{stores.filter((item) => item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
-        <ColumnPicker columns={activityDetailDefs} visible={activityDetails} onToggle={toggleActivityDetail} label="Tafsilotlar" menuTitle="Ko‘rinadigan tafsilotlar"/>
+        <div className="pro-search"><FiSearch/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("activity.search")}/></div>
+        <PremiumSelect className="pro-select" value={period} onChange={(event) => setPeriod(event.target.value)}><option value="1">{t("ui.today")}</option><option value="7">{t("common.sevenDays")}</option><option value="30">{t("common.thirtyDays")}</option><option value="all">{t("common.allPeriods")}</option><option value="custom">{t("activity.dateRange")}</option></PremiumSelect>
+        <PremiumDateInput aria-label={t("activity.start")} value={from} onChange={event=>{setFrom(event.target.value);setPeriod('custom')}}/>
+        <PremiumDateInput aria-label={t("activity.end")} value={to} onChange={event=>{setTo(event.target.value);setPeriod('custom')}}/>
+        <PremiumSelect className="pro-select" value={store} onChange={(event) => setStore(event.target.value)}><option value="all">{t("common.allBranches")}</option>{stores.filter((item) => item.active !== false).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</PremiumSelect>
+        <ColumnPicker columns={activityDetailDefs} visible={activityDetails} onToggle={toggleActivityDetail} label={t("activity.details")} menuTitle="Ko‘rinadigan tafsilotlar"/>
       </div>
 
       <div className="activity-filters">{filterTabs.map(([value,label]) => <button className={activeFilter === value ? "active" : ""} key={value} onClick={() => setActiveFilter(value)} type="button">{label}</button>)}</div>
 
-      {loading&&<LoadingNotice compact>Amallar yuklanmoqda…</LoadingNotice>}{error&&<div className="pro-alert danger">{error}</div>}<div className="activity-timeline">
-        {loading?null:filteredLogs.length === 0 ? <div className="activity-empty"><FiActivity/><h2>Amal topilmadi</h2><p>Filtrlarni o‘zgartiring yoki boshqa davrni tanlang.</p></div> : filteredLogs.map((log) => {
+      {loading&&<LoadingNotice compact>{t("activity.loading")}</LoadingNotice>}{error&&<div className="pro-alert danger">{error}</div>}<div className="activity-timeline">
+        {loading?null:filteredLogs.length === 0 ? <div className="activity-empty"><FiActivity/><h2>{t("activity.notFound")}</h2><p>{t("activity.filterHint")}</p></div> : filteredLogs.map((log) => {
           const [label,tone] = typeConfig[log.type] || ["Amal", "neutral"];
           return <div className="activity-log-item" key={log.id}>
             <div className={`activity-node ${log.type}`}>{getLogIcon(log.type)}</div>
@@ -127,7 +129,7 @@ function ActivityLog() {
           </div>;
         })}
       </div>
-    <nav className="platform-pagination" aria-label="Audit sahifasi"><span>{offset+activityLogs.length} ta yozuv yuklandi</span><div><button className="pro-btn secondary" disabled={loading||offset===0} onClick={()=>setOffset(value=>Math.max(0,value-50))}>Oldingi</button><button className="pro-btn secondary" disabled={loading||!hasMore} onClick={()=>setOffset(value=>value+50)}>Keyingi</button></div></nav></section>
+    <nav className="platform-pagination" aria-label={t("activity.page")}><span>{offset+activityLogs.length} ta yozuv yuklandi</span><div><button className="pro-btn secondary" disabled={loading||offset===0} onClick={()=>setOffset(value=>Math.max(0,value-50))}>{t("common.previous")}</button><button className="pro-btn secondary" disabled={loading||!hasMore} onClick={()=>setOffset(value=>value+50)}>{t("common.next")}</button></div></nav></section>
   </div>;
 }
 

@@ -7,7 +7,7 @@ export default function useCustomerDisplay(input){
  const open=()=>{
   try{
    if(handle.current&&!handle.current.closed()){handle.current.focus();return}
-   handle.current=openCustomerDisplay();
+   handle.current=openCustomerDisplay(window,latest.current.locale);
    handle.current.update(customerDisplaySnapshot(latest.current));
    setState({open:true,error:''});
   }catch(error){try{handle.current?.close()}catch{}handle.current=null;setState({open:false,error:error.message||'Mijoz ekranini ochib bo‘lmadi'})}
@@ -16,7 +16,7 @@ export default function useCustomerDisplay(input){
   if(!handle.current)return;
   try{if(!handle.current.update(customerDisplaySnapshot(input)))close()}
   catch{close()}
- },[input.business,input.branch,input.cart,input.cartPct,input.confirmedSale]);
+ },[input.business,input.branch,input.cart,input.cartPct,input.confirmedSale,input.locale]);
  useEffect(()=>{
   const timer=setInterval(()=>{try{if(handle.current?.closed())close()}catch{close()}},1000);
   const dispose=()=>{try{handle.current?.close()}catch{}handle.current=null};

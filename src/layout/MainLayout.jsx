@@ -1,3 +1,5 @@
+import {formatPrice} from "../utils/formatPrice";
+import {useLocale} from "../i18n/LocaleContext";
 import useWorkspaceAppearance from '../utils/useWorkspaceAppearance';
 import {launchPosPro} from '../utils/launchPosPro';
 import {FiLock} from 'react-icons/fi';
@@ -119,13 +121,14 @@ function MainLayout(){
   const countedStores=currentOrg?.planCode&&!currentOrg.legacy?stores.length:activeStores.length;
   const branchNeedsBilling=countedStores>=storeLimit;
 
-  const menuItems=isPlatform?[{title:"Platforma administratori",path:"/platform",icon:FiShield}]:[
-    {title:"Boshqaruv paneli",path:"/",icon:FiGrid,permission:"moduleDashboard",group:"Asosiy"},{title:"Kassa / Smena",path:"/shifts",icon:FiBriefcase,permission:"moduleShifts",group:"Savdo"},
-    {title:"Savdo",path:"/sales",icon:FiShoppingCart,permission:"moduleSales",group:"Savdo"},{title:"⚡ POS Pro",path:"/pos-pro",icon:FiShoppingCart,permission:"moduleSales",group:"Savdo"},{title:"Mijozlar",path:"/customers",icon:FiUser,permission:"moduleSales",group:"Savdo"},{title:"Savdo tarixi",path:"/history",icon:FiClock,permission:"moduleHistory",group:"Savdo"},
-    {title:"Mahsulotlar",path:"/products",icon:FiPackage,permission:"moduleProducts",group:"Ombor"},{title:"Ombor",path:"/inventory",icon:FiArchive,permission:"moduleInventory",group:"Ombor"},
-    {title:"Ta’minotchilar",path:"/suppliers",icon:FiTruck,permission:"moduleSuppliers",group:"Ombor"},{title:"Xarajatlar",path:"/expenses",icon:FiCreditCard,permission:"moduleExpenses",group:"Tahlil"},
-    {title:"Analitika",path:"/analytics",icon:FiBarChart2,permission:"moduleAnalytics",group:"Tahlil"},{title:"Sotuvchi tahlili",path:"/seller-analytics",icon:FiUserCheck,permission:"moduleSellerAnalytics",group:"Tahlil"},
-    {title:"Amallar tarixi",path:"/activity-log",icon:FiActivity,permission:"moduleActivityLog",group:"Boshqaruv"},{title:"Sozlamalar",path:"/settings",icon:FiSettings,permission:"moduleSettings",group:"Boshqaruv"},{title:"Tarif va to‘lovlar",path:"/billing",icon:FiCreditCard,permission:"moduleBilling",group:"Boshqaruv"},{title:"Yordam Markazi",path:"/help",icon:FiHelpCircle,group:"Boshqaruv"},
+  const {t,locale}=useLocale();
+  const menuItems=isPlatform?[{title:t("nav.platform"),path:"/platform",icon:FiShield}]:[
+    {title:t("nav.dashboard"),path:"/",icon:FiGrid,permission:"moduleDashboard",group:t("group.main")},{title:t("nav.shifts"),path:"/shifts",icon:FiBriefcase,permission:"moduleShifts",group:t("group.sales")},
+    {title:t("nav.sales"),path:"/sales",icon:FiShoppingCart,permission:"moduleSales",group:t("group.sales")},{title:t("nav.posPro"),path:"/pos-pro",icon:FiShoppingCart,permission:"moduleSales",group:t("group.sales")},{title:t("nav.customers"),path:"/customers",icon:FiUser,permission:"moduleSales",group:t("group.sales")},{title:t("nav.history"),path:"/history",icon:FiClock,permission:"moduleHistory",group:t("group.sales")},
+    {title:t("nav.products"),path:"/products",icon:FiPackage,permission:"moduleProducts",group:t("group.inventory")},{title:t("nav.inventory"),path:"/inventory",icon:FiArchive,permission:"moduleInventory",group:t("group.inventory")},
+    {title:t("nav.suppliers"),path:"/suppliers",icon:FiTruck,permission:"moduleSuppliers",group:t("group.inventory")},{title:t("nav.expenses"),path:"/expenses",icon:FiCreditCard,permission:"moduleExpenses",group:t("group.analytics")},
+    {title:t("nav.analytics"),path:"/analytics",icon:FiBarChart2,permission:"moduleAnalytics",group:t("group.analytics")},{title:t("nav.sellerAnalytics"),path:"/seller-analytics",icon:FiUserCheck,permission:"moduleSellerAnalytics",group:t("group.analytics")},
+    {title:t("nav.activityLog"),path:"/activity-log",icon:FiActivity,permission:"moduleActivityLog",group:t("group.management")},{title:t("nav.settings"),path:"/settings",icon:FiSettings,permission:"moduleSettings",group:t("group.management")},{title:t("nav.billing"),path:"/billing",icon:FiCreditCard,permission:"moduleBilling",group:t("group.management")},{title:t("nav.help"),path:"/help",icon:FiHelpCircle,group:t("group.management")},
   ];
   const visibleMenu=isPlatform?menuItems:menuItems.filter(item=>{
     if(item.path==="/suppliers"&&businessFeatures?.supplierTracking===false)return false;
@@ -236,31 +239,31 @@ function MainLayout(){
     const items=[];
     if(isPlatform){
       const review=Number(platformOverview?.review??payments?.filter(p=>p.status==="REVIEW").length??0);
-      if(review)items.unshift({id:"pay",tone:"info",title:`${review} ta to‘lov tekshiruvda`,text:"To‘lovlar navbatini tekshiring",path:"/platform"});
+      if(review)items.unshift({id:"pay",tone:"info",title:t("notice.paymentQueue",{count:review}),text:t("notice.checkPaymentQueue"),path:"/platform"});
       return items;
     }
-    if(currentOrg?.settings?.billingNotice&&currentUser?.appRole===ROLES.OWNER)items.unshift({id:`billing-notice-${currentOrg.settings.billingNoticeAt}`,tone:"warning",title:"Platforma administratori xabari",text:currentOrg.settings.billingNotice,path:"/billing"});
+    if(currentOrg?.settings?.billingNotice&&currentUser?.appRole===ROLES.OWNER)items.unshift({id:`billing-notice-${currentOrg.settings.billingNoticeAt}`,tone:"warning",title:t("notice.adminMessage"),text:currentOrg.settings.billingNotice,path:"/billing"});
     const notify=workspaceSettings.notifications||{};
     if(catalogComplete&&hasPermission("moduleInventory",currentUser?.appRole)){
-      if(notify.outOfStock!==false)inventory.filter(p=>Number(p.quantity)<=0).slice(0,2).forEach(p=>items.push({id:`out-${p.id}`,tone:"danger",title:"Mahsulot tugagan",text:p.name,path:"/inventory"}));
-      if(notify.lowStock!==false)inventory.filter(p=>Number(p.quantity)>0&&Number(p.quantity)<=Number(p.minStock??workspaceSettings.inventory.defaultLowStock??5)).slice(0,2).forEach(p=>items.push({id:`low-${p.id}`,tone:"warning",title:"Kam qoldiq",text:`${p.name} · ${p.quantity} ${p.unit||"dona"}`,path:"/inventory"}));
+      if(notify.outOfStock!==false)inventory.filter(p=>Number(p.quantity)<=0).slice(0,2).forEach(p=>items.push({id:`out-${p.id}`,tone:"danger",title:t("notice.outOfStock"),text:p.name,path:"/inventory"}));
+      if(notify.lowStock!==false)inventory.filter(p=>Number(p.quantity)>0&&Number(p.quantity)<=Number(p.minStock??workspaceSettings.inventory.defaultLowStock??5)).slice(0,2).forEach(p=>items.push({id:`low-${p.id}`,tone:"warning",title:t("notice.lowStock"),text:`${p.name} · ${p.quantity} ${p.unit||t("receipt.unit")}`,path:"/inventory"}));
     }
-    if(notify.shift!==false&&!activeShift&&hasPermission("moduleShifts",currentUser?.appRole))items.unshift({id:"shift",tone:"info",title:"Smena ochilmagan",text:"Savdo boshlashdan oldin kassani oching",path:"/shifts"});
+    if(notify.shift!==false&&!activeShift&&hasPermission("moduleShifts",currentUser?.appRole))items.unshift({id:"shift",tone:"info",title:t("notice.shiftClosed"),text:t("notice.openShift"),path:"/shifts"});
     if(notify.approvals!==false&&(canApproveInventoryCount||canApproveTransfer)){
       if(canApproveInventoryCount){
         const pendingCounts=(inventoryCounts||[]).filter(item=>item.status==="PENDING"&&(!currentStoreId||item.storeId===currentStoreId));
-        if(pendingCounts.length)items.unshift({id:"inventory-count-approval",tone:"warning",title:`${pendingCounts.length} ta inventarizatsiya tasdiq kutmoqda`,text:"Sanov natijalarini tekshiring",path:"/inventory"});
+        if(pendingCounts.length)items.unshift({id:"inventory-count-approval",tone:"warning",title:t("notice.countPending",{count:pendingCounts.length}),text:t("notice.checkCount"),path:"/inventory"});
       }
       if(canApproveTransfer){
         const pendingTransfers=(inventoryTransfers||[]).filter(item=>item.status==="PENDING"&&(!currentStoreId||item.fromStoreId===currentStoreId));
-        if(pendingTransfers.length)items.unshift({id:"transfer-approval",tone:"warning",title:`${pendingTransfers.length} ta transfer tasdiq kutmoqda`,text:"Filiallararo transferlarni tekshiring",path:"/inventory"});
+        if(pendingTransfers.length)items.unshift({id:"transfer-approval",tone:"warning",title:t("notice.transferPending",{count:pendingTransfers.length}),text:t("notice.checkTransfer"),path:"/inventory"});
       }
     }
-    if(hasPermission("moduleSales",currentUser?.appRole)&&Number(customerCreditStats?.overdue||0)>0)items.unshift({id:"customer-credit-overdue",tone:"warning",title:"Mijoz nasiyalari muddati o‘tgan",text:`${new Intl.NumberFormat("uz-UZ").format(Number(customerCreditStats.overdue||0))} so‘m undirilishi kerak`,path:"/customers"});
+    if(hasPermission("moduleSales",currentUser?.appRole)&&Number(customerCreditStats?.overdue||0)>0)items.unshift({id:"customer-credit-overdue",tone:"warning",title:t("notice.customerOverdue"),text:t("notice.collectAmount",{amount:formatPrice(customerCreditStats.overdue,"UZS",locale)}),path:"/customers"});
     if(notify.supplierDebt!==false&&hasPermission("moduleSuppliers",currentUser?.appRole)){
       const today=new Date(clock);today.setHours(0,0,0,0);
       const overdue=(suppliers||[]).flatMap(supplier=>(supplier.purchaseHistory||[]).filter(row=>Number(row.balance||0)>0&&row.dueDate&&new Date(`${String(row.dueDate).slice(0,10)}T00:00:00`).getTime()<today.getTime()).map(row=>({supplier,row})));
-      if(overdue.length)items.unshift({id:"supplier-debt-overdue",tone:"warning",title:`${overdue.length} ta qarz muddati o‘tgan`,text:"Ta’minotchi qarzlarini tekshiring",path:"/suppliers"});
+      if(overdue.length)items.unshift({id:"supplier-debt-overdue",tone:"warning",title:t("notice.supplierOverdue",{count:overdue.length}),text:t("notice.checkSupplierDebt"),path:"/suppliers"});
     }
     if(notify.billing!==false){
       const org=(organizations||[]).find(item=>item.id===currentUser?.organizationId);
@@ -268,14 +271,14 @@ function MainLayout(){
       const expiryMs=rawExpiry?new Date(String(rawExpiry).includes("T")?rawExpiry:`${rawExpiry}T23:59:59`).getTime():NaN;
       if(Number.isFinite(expiryMs)){
         const days=Math.ceil((expiryMs-clock.getTime())/86400000);
-        if(days<0)items.unshift({id:"billing-expired",tone:"danger",title:"Tarif muddati tugagan",text:"Platformadan to‘liq foydalanish uchun tarifni uzaytiring",path:"/billing"});
-        else if(days<=14)items.unshift({id:"billing-expiring",tone:days<=3?"danger":"warning",title:"Tarif muddati yaqinlashmoqda",text:`${Math.max(0,days)} kun qoldi`,path:"/billing"});
+        if(days<0)items.unshift({id:"billing-expired",tone:"danger",title:t("notice.billingExpired"),text:t("notice.renewBilling"),path:"/billing"});
+        else if(days<=14)items.unshift({id:"billing-expiring",tone:days<=3?"danger":"warning",title:t("notice.billingExpiring"),text:t("notice.daysRemaining",{count:Math.max(0,days)}),path:"/billing"});
       }
       const orgReview=(payments||[]).filter(p=>p.organizationId===currentUser?.organizationId&&p.status==="REVIEW").length;
-      if(orgReview)items.unshift({id:"billing-review",tone:"info",title:"To‘lov tekshiruvda",text:"Chekingiz administrator tomonidan ko‘rib chiqilmoqda",path:"/billing"});
+      if(orgReview)items.unshift({id:"billing-review",tone:"info",title:t("notice.paymentReview"),text:t("notice.receiptReview"),path:"/billing"});
     }
     return items.slice(0,9);
-  },[catalogComplete,inventory,suppliers,activeShift,isPlatform,payments,platformOverview,workspaceSettings.inventory.defaultLowStock,workspaceSettings.notifications,inventoryCounts,inventoryTransfers,organizations,currentUser?.appRole,currentUser?.organizationId,currentStoreId,clock,hasPermission,canApproveInventoryCount,canApproveTransfer,customerCreditStats]);
+  },[catalogComplete,inventory,suppliers,activeShift,isPlatform,payments,platformOverview,workspaceSettings.inventory.defaultLowStock,workspaceSettings.notifications,inventoryCounts,inventoryTransfers,organizations,currentUser?.appRole,currentUser?.organizationId,currentStoreId,clock,hasPermission,canApproveInventoryCount,canApproveTransfer,customerCreditStats,t,locale]);
   const unreadNotifications=notifications.filter(item=>!readNotifications.has(item.id));
   const visibleNotifications=notificationView==="unread"?unreadNotifications:notifications;
   const persistReadNotifications=(next)=>{
@@ -317,7 +320,7 @@ function MainLayout(){
   const themeIsDark=uiPreferences.theme==="dark"||(uiPreferences.theme==="system"&&window.matchMedia?.("(prefers-color-scheme: dark)").matches);
   const headerDate=formatWorkspaceDate(clock,workspaceSettings.organization);
   const headerTime=workspaceTime(clock,workspaceSettings.organization);
-  const closeTransientUi=()=>{setSearchOpen(false);setSearch("");setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setNotificationsOpen(false);setProfileOpen(false);setStoreOpen(false);setSidebarOpen(false)};
+  const closeTransientUi=()=>{setMobileStoreOpen(false);setSearchOpen(false);setSearch("");setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setNotificationsOpen(false);setProfileOpen(false);setStoreOpen(false);setSidebarOpen(false)};
   const go=(path,options)=>guardNavigation(()=>{if(path==='/pos-pro')launchPosPro(navigate);else navigate(path,options);closeTransientUi()});
 
   const selectBranch=id=>{
@@ -350,21 +353,21 @@ function MainLayout(){
         <button className="sidebar-close" onClick={()=>setSidebarOpen(false)} aria-label="Menyuni yopish"><FiX/></button>
       </div>
       <nav className="menu">{Object.entries(groupedMenu).map(([group,items])=><div className="menu-group" key={group}>{!isPlatform&&<div className="menu-group-label">{group}</div>}{items.map(item=>{const Icon=item.icon;return <NavLink key={item.path} to={item.path} end={item.path==="/"} onClick={(event)=>{event.preventDefault();go(item.path)}} className={({isActive})=>isActive?"menu-item active":"menu-item"}><span className="menu-icon"><Icon/></span><span>{item.title}</span></NavLink>})}</div>)}</nav>
-      <div className="sidebar-foot"><span>{currentStore?.name||"Zenix POS"}</span><small>{ROLE_LABELS[currentUser?.appRole]}</small></div>
+      <div className="sidebar-foot"><span>{currentStore?.name||"Zenix POS"}</span><small>{ROLE_LABELS[currentUser?.appRole]?t("role."+currentUser.appRole):"—"}</small></div>
     </aside>
     <button className="sidebar-backdrop" aria-label="Menyuni yopish" onClick={()=>setSidebarOpen(false)}/>
 
     <div className="main">
       <header className="header" ref={headerRef}>
         <button className="menu-toggle" onClick={()=>setSidebarOpen(true)} aria-label="Menyuni ochish"><FiMenu/></button>
-        {hasStoreSelector?<button type="button" className="mobile-header-context mobile-branch-trigger" aria-label={`Filialni almashtirish: ${currentStore?.name||"Filial"}`} aria-haspopup="dialog" aria-expanded={mobileStoreOpen} onClick={()=>{setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false);setMobileStoreOpen(true)}}><strong>{currentMenuItem?.title||"Zenix POS"}</strong><span className="mobile-branch-line"><small>{currentStore?.name||"Filial"}</small><FiChevronDown aria-hidden="true"/></span></button>:<div className="mobile-header-context"><strong>{currentMenuItem?.title||"Zenix POS"}</strong><small>{isPlatform?"Platform boshqaruvi":currentStore?.name||"Zenix POS"}</small></div>}
+        {hasStoreSelector?<button type="button" className="mobile-header-context mobile-branch-trigger" aria-label={`${t("layout.switchBranch")}: ${currentStore?.name||t("common.branch")}`} aria-haspopup="dialog" aria-expanded={mobileStoreOpen} onClick={()=>{setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false);setMobileStoreOpen(true)}}><strong>{currentMenuItem?.title||"Zenix POS"}</strong><span className="mobile-branch-line"><small>{currentStore?.name||t("common.branch")}</small><FiChevronDown aria-hidden="true"/></span></button>:<div className="mobile-header-context"><strong>{currentMenuItem?.title||"Zenix POS"}</strong><small>{isPlatform?t("nav.platform"):currentStore?.name||"Zenix POS"}</small></div>}
         <button className="global-search-trigger" type="button" onClick={()=>{setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),0)}}><FiSearch/><span>Qidirish...</span><kbd><FiCommand/> K</kbd></button>
         <div className="header-right">
           <button className="header-icon mobile-search-trigger" type="button" onClick={()=>{setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),0)}} aria-label="Qidirish"><FiSearch/></button>
           {!isOnline&&<div className="offline-status" role="status"><FiWifiOff/><span>Internet yo‘q</span></div>}
           {hasStoreSelector&&<div className="head-pop store-pop">
-            <button className="header-store" onClick={()=>{setStoreOpen(v=>!v);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}}><FiMapPin/><span><small>Filial</small><strong title={currentStore?.name}>{currentStore?.name}</strong></span><FiChevronDown/></button>
-            {storeOpen&&<div className="head-menu store-menu"><div className="head-menu-title">Faol filiallar</div>{activeStores.map(s=><button key={s.id} onClick={()=>selectBranch(s.id)} className={s.id===currentStoreId?"active":""}><span><strong>{s.name}</strong><small>{s.id===currentStoreId?"Hozirgi filial":"Filialga o‘tish"}</small></span>{s.id===currentStoreId&&<FiCheck/>}</button>)}{canAddStore&&<><div className="store-menu-divider"/><button className="store-add-action" onClick={beginAddBranch}><FiPlus/><span><strong>Yangi filial qo‘shish</strong><small>{branchNeedsBilling?'Tarifni oshirish': `${countedStores} / ${storeLimit} limit ishlatilgan`}</small></span></button></>}</div>}
+            <button className="header-store" onClick={()=>{setStoreOpen(v=>!v);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}}><FiMapPin/><span><small>{t("common.branch")}</small><strong title={currentStore?.name}>{currentStore?.name}</strong></span><FiChevronDown/></button>
+            {storeOpen&&<div className="head-menu store-menu"><div className="head-menu-title">{t("layout.activeBranches")}</div>{activeStores.map(s=><button key={s.id} onClick={()=>selectBranch(s.id)} className={s.id===currentStoreId?"active":""}><span><strong>{s.name}</strong><small>{s.id===currentStoreId?t("product.currentBranch"):t("layout.goToBranch")}</small></span>{s.id===currentStoreId&&<FiCheck/>}</button>)}{canAddStore&&<><div className="store-menu-divider"/><button className="store-add-action" onClick={beginAddBranch}><FiPlus/><span><strong>Yangi filial qo‘shish</strong><small>{branchNeedsBilling?'Tarifni oshirish': `${countedStores} / ${storeLimit} limit ishlatilgan`}</small></span></button></>}</div>}
           </div>}
 
           <div className="head-pop quick-pop"><button className="quick-action" onClick={()=>{setQuickOpen(v=>!v);setStoreOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}} aria-label="Tezkor amallar"><FiPlus/><span>Tezkor</span></button>{quickOpen&&<div className="head-menu quick-menu"><div className="head-menu-title">Tezkor amallar</div>{quickActions.map(a=>{const Icon=a.icon;return <button key={a.label} onClick={()=>go(a.path)}><Icon/><span>{a.label}</span></button>})}</div>}</div>
@@ -379,7 +382,7 @@ function MainLayout(){
           <button className="header-icon zenix-ai-mobile-overflow" onClick={()=>go(`/help?from=${encodeURIComponent(location.pathname)}`)} aria-label="Yordam"><FiHelpCircle/></button>
           <button className="header-icon" onClick={()=>setUiPreferences({theme:themeIsDark?"light":"dark"})} aria-label="Mavzu">{themeIsDark?<FiSun/>:<FiMoon/>}</button>
           <div className="head-pop notification-pop"><button className="header-icon notification-btn" onClick={()=>{setNotificationsOpen(v=>!v);setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setProfileOpen(false)}} aria-label="Bildirishnomalar"><FiBell/>{unreadNotifications.length>0&&<b>{unreadNotifications.length}</b>}</button>{notificationsOpen&&<div className="head-menu notification-panel"><div className="notification-title"><div><strong>Bildirishnomalar</strong><small>{notifications.length?`${unreadNotifications.length} ta yangi · ${notifications.length} ta signal`:"Yangi bildirishnoma yo‘q"}</small></div>{unreadNotifications.length>0&&<button className="notice-read-all" onClick={markAllNotificationsRead}>Barchasini o‘qildi</button>}</div><div className="notification-view-tabs"><button type="button" className={notificationView==="all"?"active":""} onClick={()=>setNotificationView("all")}>Barchasi <span>{notifications.length}</span></button><button type="button" className={notificationView==="unread"?"active":""} onClick={()=>setNotificationView("unread")}>Yangi <span>{unreadNotifications.length}</span></button></div>{notifications.length===0?<div className="head-empty">Hammasi joyida</div>:visibleNotifications.length===0?<div className="head-empty">Yangi bildirishnoma yo‘q</div>:visibleNotifications.map(n=>{const read=readNotifications.has(n.id);return <button key={n.id} className={`notice ${n.tone} ${read?"read":"unread"}`} onClick={()=>{markNotificationRead(n.id);go(n.path)}}><span className="notice-dot"/><span><strong>{n.title}</strong><small>{n.text}</small></span>{!read&&<i className="notice-unread"/>}</button>})}</div>}</div>
-          <div className="head-pop profile-pop"><button className="profile-trigger" onClick={()=>{setProfileOpen(v=>!v);setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false)}} aria-label="Foydalanuvchi menyusi"><span className="avatar">{currentUser?.name?.charAt(0)||"U"}</span><span className="profile-copy"><strong title={currentUser?.name}>{currentUser?.name}</strong><small>{ROLE_LABELS[currentUser?.appRole]}</small></span><FiChevronDown/></button>{profileOpen&&<div className="head-menu profile-menu"><div className="profile-menu-head"><span className="avatar">{currentUser?.name?.charAt(0)||"U"}</span><div><strong>{currentUser?.name}</strong><small>{currentUser?.organizationName||"Zenix POS"}</small></div></div><button onClick={()=>go("/profile")}><FiUser/> Mening profilim</button>{canOpenSettings&&<button onClick={()=>go("/settings")}><FiSettings/> Sozlamalar</button>}
+          <div className="head-pop profile-pop"><button className="profile-trigger" onClick={()=>{setProfileOpen(v=>!v);setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false)}} aria-label="Foydalanuvchi menyusi"><span className="avatar">{currentUser?.name?.charAt(0)||"U"}</span><span className="profile-copy"><strong title={currentUser?.name}>{currentUser?.name}</strong><small>{ROLE_LABELS[currentUser?.appRole]?t("role."+currentUser.appRole):"—"}</small></span><FiChevronDown/></button>{profileOpen&&<div className="head-menu profile-menu"><div className="profile-menu-head"><span className="avatar">{currentUser?.name?.charAt(0)||"U"}</span><div><strong>{currentUser?.name}</strong><small>{currentUser?.organizationName||"Zenix POS"}</small></div></div><button onClick={()=>go("/profile")}><FiUser/> Mening profilim</button>{canOpenSettings&&<button onClick={()=>go("/settings")}><FiSettings/> Sozlamalar</button>}
           {<><button className="zenix-ai-mobile-extra" onClick={()=>go(`/help?from=${encodeURIComponent(location.pathname)}`)}><FiHelpCircle/> Yordam</button><button className="zenix-ai-mobile-extra" onClick={()=>{setProfileOpen(false);void toggleFullscreen()}}>{isFullscreen?<FiMinimize2/>:<FiMaximize2/>} {isFullscreen?'To‘liq ekrandan chiqish':'To‘liq ekran'}</button></>}
           <button onClick={()=>guardNavigation(logout,{title:"Hisobdan chiqasizmi?",confirmLabel:"Chiqish"})} className="danger"><FiLogOut/> Chiqish</button></div>}</div>
         </div>
@@ -394,7 +397,7 @@ function MainLayout(){
     </div>
 
     <nav className="mobile-bottom-nav" aria-label="Mobil navigatsiya">
-      {mobileNavItems.map((item)=>{const Icon=item.icon;return <NavLink key={item.path} to={item.path} end={item.path==="/"} onClick={(event)=>{event.preventDefault();go(item.path)}} className={({isActive})=>isActive?"active":""}><Icon/><span>{item.title==="Boshqaruv paneli"?"Boshqaruv":item.title==="Kassa / Smena"?"Smena":item.title}</span></NavLink>})}
+      {mobileNavItems.map((item)=>{const Icon=item.icon;return <NavLink key={item.path} to={item.path} end={item.path==="/"} onClick={(event)=>{event.preventDefault();go(item.path)}} className={({isActive})=>isActive?"active":""}><Icon/><span>{item.path==="/" ? t("mobile.dashboard") : item.path==="/shifts" ? t("mobile.shifts") : item.title}</span></NavLink>})}
       <button type="button" className={mobileMoreActive||sidebarOpen?"active":""} onClick={()=>setSidebarOpen(true)}><FiMenu/><span>Yana</span></button>
     </nav>
 
@@ -402,7 +405,7 @@ function MainLayout(){
 
     {guideSteps.length>0&&<aside className="zenix-guide-coach" role="dialog" aria-label="Bosqichma-bosqich yordam"><div className="guide-coach-head"><span><small>Menga ko‘rsat</small><strong>{guideStep+1} / {guideSteps.length}</strong></span><button type="button" onClick={closeGuide} aria-label="Yordamni yopish"><FiX/></button></div><p>{guideSteps[guideStep]}</p><div className="guide-coach-actions"><button type="button" className="pro-btn secondary" disabled={guideStep===0} onClick={()=>setGuideStep(step=>Math.max(0,step-1))}>Oldingi</button>{guideStep<guideSteps.length-1?<button type="button" className="pro-btn primary" onClick={()=>setGuideStep(step=>Math.min(guideSteps.length-1,step+1))}>Keyingi</button>:<button type="button" className="pro-btn primary" onClick={closeGuide}>Tayyor</button>}</div></aside>}
 
-    <Modal open={hasStoreSelector&&mobileStoreOpen} onClose={()=>setMobileStoreOpen(false)} title="Filialni almashtirish" subtitle="Ishlash uchun faol filialni tanlang." size="sm" className="mobile-branch-picker"><div className="mobile-branch-options">{activeStores.map(store=><button key={store.id} type="button" aria-pressed={store.id===currentStoreId} className={store.id===currentStoreId?"active":""} onClick={()=>selectBranch(store.id)}><FiMapPin aria-hidden="true"/><span><strong>{store.name}</strong><small>{store.id===currentStoreId?"Hozirgi filial":"Filialga o‘tish"}</small></span>{store.id===currentStoreId&&<FiCheck aria-hidden="true"/>}</button>)}</div></Modal>
+    <Modal open={hasStoreSelector&&mobileStoreOpen} onClose={()=>setMobileStoreOpen(false)} title={t("layout.switchBranch")} subtitle={t("layout.chooseBranch")} size="sm" className="mobile-branch-picker"><div className="mobile-branch-options">{activeStores.map(store=><button key={store.id} type="button" aria-pressed={store.id===currentStoreId} className={store.id===currentStoreId?"active":""} onClick={()=>selectBranch(store.id)}><FiMapPin aria-hidden="true"/><span><strong>{store.name}</strong><small>{store.id===currentStoreId?t("product.currentBranch"):t("layout.goToBranch")}</small></span>{store.id===currentStoreId&&<FiCheck aria-hidden="true"/>}</button>)}</div></Modal>
     <Modal open={branchModal} onClose={()=>setBranchModal(false)} title="Yangi filial" subtitle="Yangi filial alohida qoldiq, savdo va kassa ma’lumotlari bilan bo‘sh holatda yaratiladi." size="sm" footer={<><button className="pro-btn secondary" onClick={()=>setBranchModal(false)}>Bekor qilish</button><button className="pro-btn primary" disabled={branchSaving} onClick={submitBranch}>{branchSaving?"Yaratilmoqda...":"Filial yaratish"}</button></>}><label className="pro-field"><span>Filial nomi</span><input autoFocus value={branchName} onChange={event=>{setBranchName(event.target.value);setBranchError("")}} onKeyDown={event=>event.key==="Enter"&&submitBranch()} placeholder="Masalan, Sergeli filial"/></label>{branchError&&<div className="pro-alert danger branch-error">{branchError}</div>}<div className="branch-info-card"><FiMapPin/><span><strong>{branchName.trim()||"Yangi filial"}</strong><small>Mahsulot qoldiqlari 0 dan boshlanadi. Boshqa filial savdolari bu filialda ko‘rinmaydi.</small></span></div></Modal>
   </div>;
 }

@@ -1,3 +1,4 @@
+import {useLocale} from "./i18n/LocaleContext";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
@@ -75,10 +76,12 @@ function FeatureAccess({children,feature}){
 }
 
 export function WorkspaceLoadFailure({message,onRetry}){
-  return <div className="pro-empty" role="alert"><strong>Ish maydonini yuklab bo‘lmadi</strong><span>{message}</span><button type="button" className="pro-btn primary" onClick={onRetry}>Qayta urinish</button></div>;
+  const {t}=useLocale();
+  return <div className="pro-empty" role="alert"><strong>{t("workspace.loadFailed")}</strong><span>{message}</span><button type="button" className="pro-btn primary" onClick={onRetry}>{t("common.retry")}</button></div>;
 }
 
 function WorkspaceAccess({children}){
+  const {t}=useLocale();
   const { currentUser } = useAuth();
   const location=useLocation();
   const { organizations, payments, workspaceReady, workspaceLoadError, branchAssignmentValid, reloadStore } = useStore();
@@ -89,12 +92,12 @@ function WorkspaceAccess({children}){
   const orgPayments = payments.filter((item)=>item.organizationId===currentUser?.organizationId);
   const access = organization ? workspaceAccessState({ organization, payments: orgPayments,now:now+(organization.serverClockOffset||0) }) : { allowed:false };
   const decision=workspaceRouteDecision({workspaceReady,workspaceLoadError,organization,licenseAllowed:access.allowed});
-  if(decision==="error")return <WorkspaceLoadFailure message={workspaceLoadError||"Tashkilot ma’lumotlari topilmadi."} onRetry={reloadStore}/>;
+  if(decision==="error")return <WorkspaceLoadFailure message={workspaceLoadError||t("workspace.notFound")} onRetry={reloadStore}/>;
   if(decision==="loading")return <Fallback/>;
   if (!branchAssignmentValid) return <Forbidden/>;
   if(!access.allowed&&organization?.licenseStatus!=='SUSPENDED'){
     if(location.pathname==="/")return children;
-    return <section className="pro-card" role="alert" style={{maxWidth:680,margin:"5vh auto",padding:30,textAlign:"center"}}><h2>Akkaunt vaqtincha to‘lovgacha cheklangan</h2><p style={{margin:"14px 0"}}>Obuna to‘lovini yakunlang. Ma’lumotlaringiz saqlanib qolgan, ushbu bo‘lim to‘lov tasdiqlanguncha yopiq.</p><a className="pro-btn primary" href="/billing">Tarif va to‘lovlar</a></section>;
+    return <section className="pro-card" role="alert" style={{maxWidth:680,margin:"5vh auto",padding:30,textAlign:"center"}}><h2>{t("workspace.billingHoldTitle")}</h2><p style={{margin:"14px 0"}}>{t("workspace.billingHoldDetail")}</p><a className="pro-btn primary" href="/billing">{t("nav.billing")}</a></section>;
   }
   return decision==="allowed" ? children : <Navigate to="/billing" replace/>;
 }

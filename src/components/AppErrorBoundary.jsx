@@ -1,7 +1,9 @@
+import {LocaleContext} from "../i18n/LocaleContext";
 import { Component } from "react";
 import { FiAlertTriangle, FiHome, FiRefreshCw } from "react-icons/fi";
 
 export default class AppErrorBoundary extends Component {
+  static contextType=LocaleContext;
   constructor(props){
     super(props);
     this.state={hasError:false};
@@ -12,6 +14,7 @@ export default class AppErrorBoundary extends Component {
   }
   render(){
     if(!this.state.hasError)return this.props.children;
-    return <div className="app-crash-state"><div className="app-crash-card"><div className="app-crash-icon"><FiAlertTriangle/></div><h1>Sahifani ko‘rsatishda xato yuz berdi</h1><p>Ma’lumotlaringiz saqlangan. Sahifani qayta yuklang yoki boshqaruv paneliga qayting.</p><div><button onClick={()=>window.location.reload()}><FiRefreshCw/> Qayta yuklash</button><button onClick={()=>{window.location.href="/"}}><FiHome/> Boshqaruv paneli</button></div></div></div>;
+    const {t}=this.context;
+    return <div className="app-crash-state"><div className="app-crash-card"><div className="app-crash-icon"><FiAlertTriangle/></div><h1>{t("common.crashTitle")}</h1><p>{t("common.crashDetail")}</p><div><button onClick={()=>window.location.reload()}><FiRefreshCw/> {t("common.reload")}</button><button onClick={()=>{window.location.href="/"}}><FiHome/> {t("nav.dashboard")}</button></div></div></div>;
   }
 }
