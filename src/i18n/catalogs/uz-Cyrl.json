@@ -1191,5 +1191,9 @@
   "activity.start": "Аудит бошланиш санаси",
   "activity.end": "Аудит тугаш санаси",
   "activity.details": "Тафсилотлар",
-  "activity.page": "Аудит саҳифаси"
+  "activity.page": "Аудит саҳифаси",
+  "layout.switchBranch": "Филиални алмаштириш",
+  "layout.activeBranches": "Фаол филиаллар",
+  "layout.goToBranch": "Филиалга ўтиш",
+  "layout.chooseBranch": "Ишлаш учун фаол филиални танланг."
 }

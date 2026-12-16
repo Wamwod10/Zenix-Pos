@@ -76,6 +76,16 @@ test('branch choice survives failed preference writes, refresh and page reload',
       }
       await act(async()=>root.unmount());root=null;
     }
+    const {default:MainLayout}=await vite.ssrLoadModule('/src/layout/MainLayout.jsx');
+    await mount(MainLayout);
+    const trigger=document.querySelector('.mobile-branch-trigger');assert.ok(trigger,'management can switch branches from the mobile header');
+    assert.match(trigger.textContent,/Empty/);
+    await act(async()=>trigger.click());
+    const picker=document.querySelector('.mobile-branch-picker');assert.ok(picker);
+    assert.equal(picker.querySelector('[aria-pressed=true]').textContent.includes('Empty'),true);
+    await act(async()=>[...picker.querySelectorAll('button')].find(button=>button.textContent.includes('Main')).click());
+    assert.equal(store.currentStoreId,'a');assert.equal(document.querySelector('.mobile-branch-picker'),null);assert.match(trigger.textContent,/Main/);
+    await act(async()=>root.unmount());root=null;
     settingsFail=true;writes.length=0;
     await mount();
     await act(async()=>new Promise(resolve=>setTimeout(resolve,450)));

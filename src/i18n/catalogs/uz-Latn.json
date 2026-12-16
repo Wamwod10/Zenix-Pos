@@ -1191,5 +1191,9 @@
   "activity.start": "Audit boshlanish sanasi",
   "activity.end": "Audit tugash sanasi",
   "activity.details": "Tafsilotlar",
-  "activity.page": "Audit sahifasi"
+  "activity.page": "Audit sahifasi",
+  "layout.switchBranch": "Filialni almashtirish",
+  "layout.activeBranches": "Faol filiallar",
+  "layout.goToBranch": "Filialga o‘tish",
+  "layout.chooseBranch": "Ishlash uchun faol filialni tanlang."
 }

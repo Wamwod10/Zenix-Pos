@@ -76,6 +76,7 @@ function MainLayout(){
   const [notificationsOpen,setNotificationsOpen]=useState(false);
   const [notificationView,setNotificationView]=useState("all");
   const [storeOpen,setStoreOpen]=useState(false);
+  const [mobileStoreOpen,setMobileStoreOpen]=useState(false);
   const [quickOpen,setQuickOpen]=useState(false);
   const [toolsOpen,setToolsOpen]=useState(false);
   const [shortcutOpen,setShortcutOpen]=useState(false);
@@ -177,7 +178,7 @@ function MainLayout(){
     const ids=Array.isArray(uiPreferences?.readNotificationIds)?uiPreferences.readNotificationIds:[];
     setReadNotifications(new Set(ids));
   },[uiPreferences?.readNotificationIds,currentUser?.id]);
-  useEffect(()=>{setSidebarOpen(false);setSearch("");setSearchOpen(false);setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setProfileOpen(false)},[location.pathname]);
+  useEffect(()=>{setMobileStoreOpen(false);setSidebarOpen(false);setSearch("");setSearchOpen(false);setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setProfileOpen(false)},[location.pathname]);
   useEffect(()=>{const fn=e=>{
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),0)}
     if((e.ctrlKey||e.metaKey)&&e.key==="/"){e.preventDefault();setShortcutOpen(v=>!v)}
@@ -318,9 +319,14 @@ function MainLayout(){
   const themeIsDark=uiPreferences.theme==="dark"||(uiPreferences.theme==="system"&&window.matchMedia?.("(prefers-color-scheme: dark)").matches);
   const headerDate=formatWorkspaceDate(clock,workspaceSettings.organization);
   const headerTime=workspaceTime(clock,workspaceSettings.organization);
-  const closeTransientUi=()=>{setSearchOpen(false);setSearch("");setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setNotificationsOpen(false);setProfileOpen(false);setStoreOpen(false);setSidebarOpen(false)};
+  const closeTransientUi=()=>{setMobileStoreOpen(false);setSearchOpen(false);setSearch("");setQuickOpen(false);setToolsOpen(false);setShortcutOpen(false);setNotificationsOpen(false);setProfileOpen(false);setStoreOpen(false);setSidebarOpen(false)};
   const go=(path,options)=>guardNavigation(()=>{if(path==='/pos-pro')launchPosPro(navigate);else navigate(path,options);closeTransientUi()});
 
+  const selectBranch=id=>{
+    if(!hasStoreSelector||!activeStores.some(store=>store.id===id))return;
+    setMobileStoreOpen(false);setStoreOpen(false);
+    if(id!==currentStoreId)void guardNavigation(()=>setSelectedStoreId(id));
+  };
   const beginAddBranch=()=>{
     setStoreOpen(false);
     if(!canAddStore){notify({tone:"warning",title:"Ruxsat yetarli emas",message:"Filial yaratish uchun Sozlamalarni boshqarish ruxsati kerak."});return}
@@ -353,14 +359,14 @@ function MainLayout(){
     <div className="main">
       <header className="header" ref={headerRef}>
         <button className="menu-toggle" onClick={()=>setSidebarOpen(true)} aria-label="Menyuni ochish"><FiMenu/></button>
-        <div className="mobile-header-context"><strong>{currentMenuItem?.title||"Zenix POS"}</strong><small>{isPlatform?"Platform boshqaruvi":currentStore?.name||"Zenix POS"}</small></div>
+        {hasStoreSelector?<button type="button" className="mobile-header-context mobile-branch-trigger" aria-label={`${t("layout.switchBranch")}: ${currentStore?.name||t("common.branch")}`} aria-haspopup="dialog" aria-expanded={mobileStoreOpen} onClick={()=>{setStoreOpen(false);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false);setMobileStoreOpen(true)}}><strong>{currentMenuItem?.title||"Zenix POS"}</strong><span className="mobile-branch-line"><small>{currentStore?.name||t("common.branch")}</small><FiChevronDown aria-hidden="true"/></span></button>:<div className="mobile-header-context"><strong>{currentMenuItem?.title||"Zenix POS"}</strong><small>{isPlatform?t("nav.platform"):currentStore?.name||"Zenix POS"}</small></div>}
         <button className="global-search-trigger" type="button" onClick={()=>{setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),0)}}><FiSearch/><span>Qidirish...</span><kbd><FiCommand/> K</kbd></button>
         <div className="header-right">
           <button className="header-icon mobile-search-trigger" type="button" onClick={()=>{setSearchOpen(true);setTimeout(()=>searchRef.current?.focus(),0)}} aria-label="Qidirish"><FiSearch/></button>
           {!isOnline&&<div className="offline-status" role="status"><FiWifiOff/><span>Internet yo‘q</span></div>}
           {hasStoreSelector&&<div className="head-pop store-pop">
-            <button className="header-store" onClick={()=>{setStoreOpen(v=>!v);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}}><FiMapPin/><span><small>Filial</small><strong title={currentStore?.name}>{currentStore?.name}</strong></span><FiChevronDown/></button>
-            {storeOpen&&<div className="head-menu store-menu"><div className="head-menu-title">Faol filiallar</div>{activeStores.map(s=><button key={s.id} onClick={()=>{setSelectedStoreId(s.id);setStoreOpen(false)}} className={s.id===currentStoreId?"active":""}><span><strong>{s.name}</strong><small>{s.id===currentStoreId?"Hozirgi filial":"Filialga o‘tish"}</small></span>{s.id===currentStoreId&&<FiCheck/>}</button>)}{canAddStore&&<><div className="store-menu-divider"/><button className="store-add-action" onClick={beginAddBranch}><FiPlus/><span><strong>Yangi filial qo‘shish</strong><small>{branchNeedsBilling?'Tarifni oshirish': `${countedStores} / ${storeLimit} limit ishlatilgan`}</small></span></button></>}</div>}
+            <button className="header-store" onClick={()=>{setStoreOpen(v=>!v);setQuickOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}}><FiMapPin/><span><small>{t("common.branch")}</small><strong title={currentStore?.name}>{currentStore?.name}</strong></span><FiChevronDown/></button>
+            {storeOpen&&<div className="head-menu store-menu"><div className="head-menu-title">{t("layout.activeBranches")}</div>{activeStores.map(s=><button key={s.id} onClick={()=>selectBranch(s.id)} className={s.id===currentStoreId?"active":""}><span><strong>{s.name}</strong><small>{s.id===currentStoreId?t("product.currentBranch"):t("layout.goToBranch")}</small></span>{s.id===currentStoreId&&<FiCheck/>}</button>)}{canAddStore&&<><div className="store-menu-divider"/><button className="store-add-action" onClick={beginAddBranch}><FiPlus/><span><strong>Yangi filial qo‘shish</strong><small>{branchNeedsBilling?'Tarifni oshirish': `${countedStores} / ${storeLimit} limit ishlatilgan`}</small></span></button></>}</div>}
           </div>}
 
           <div className="head-pop quick-pop"><button className="quick-action" onClick={()=>{setQuickOpen(v=>!v);setStoreOpen(false);setToolsOpen(false);setNotificationsOpen(false);setProfileOpen(false)}} aria-label="Tezkor amallar"><FiPlus/><span>Tezkor</span></button>{quickOpen&&<div className="head-menu quick-menu"><div className="head-menu-title">Tezkor amallar</div>{quickActions.map(a=>{const Icon=a.icon;return <button key={a.label} onClick={()=>go(a.path)}><Icon/><span>{a.label}</span></button>})}</div>}</div>
@@ -398,6 +404,7 @@ function MainLayout(){
 
     {guideSteps.length>0&&<aside className="zenix-guide-coach" role="dialog" aria-label="Bosqichma-bosqich yordam"><div className="guide-coach-head"><span><small>Menga ko‘rsat</small><strong>{guideStep+1} / {guideSteps.length}</strong></span><button type="button" onClick={closeGuide} aria-label="Yordamni yopish"><FiX/></button></div><p>{guideSteps[guideStep]}</p><div className="guide-coach-actions"><button type="button" className="pro-btn secondary" disabled={guideStep===0} onClick={()=>setGuideStep(step=>Math.max(0,step-1))}>Oldingi</button>{guideStep<guideSteps.length-1?<button type="button" className="pro-btn primary" onClick={()=>setGuideStep(step=>Math.min(guideSteps.length-1,step+1))}>Keyingi</button>:<button type="button" className="pro-btn primary" onClick={closeGuide}>Tayyor</button>}</div></aside>}
 
+    <Modal open={hasStoreSelector&&mobileStoreOpen} onClose={()=>setMobileStoreOpen(false)} title={t("layout.switchBranch")} subtitle={t("layout.chooseBranch")} size="sm" className="mobile-branch-picker"><div className="mobile-branch-options">{activeStores.map(store=><button key={store.id} type="button" aria-pressed={store.id===currentStoreId} className={store.id===currentStoreId?"active":""} onClick={()=>selectBranch(store.id)}><FiMapPin aria-hidden="true"/><span><strong>{store.name}</strong><small>{store.id===currentStoreId?t("product.currentBranch"):t("layout.goToBranch")}</small></span>{store.id===currentStoreId&&<FiCheck aria-hidden="true"/>}</button>)}</div></Modal>
     <Modal open={branchModal} onClose={()=>setBranchModal(false)} title="Yangi filial" subtitle="Yangi filial alohida qoldiq, savdo va kassa ma’lumotlari bilan bo‘sh holatda yaratiladi." size="sm" footer={<><button className="pro-btn secondary" onClick={()=>setBranchModal(false)}>Bekor qilish</button><button className="pro-btn primary" disabled={branchSaving} onClick={submitBranch}>{branchSaving?"Yaratilmoqda...":"Filial yaratish"}</button></>}><label className="pro-field"><span>Filial nomi</span><input autoFocus value={branchName} onChange={event=>{setBranchName(event.target.value);setBranchError("")}} onKeyDown={event=>event.key==="Enter"&&submitBranch()} placeholder="Masalan, Sergeli filial"/></label>{branchError&&<div className="pro-alert danger branch-error">{branchError}</div>}<div className="branch-info-card"><FiMapPin/><span><strong>{branchName.trim()||"Yangi filial"}</strong><small>Mahsulot qoldiqlari 0 dan boshlanadi. Boshqa filial savdolari bu filialda ko‘rinmaydi.</small></span></div></Modal>
   </div>;
 }

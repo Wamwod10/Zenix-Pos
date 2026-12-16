@@ -135,3 +135,9 @@ body.dark-mode .menu-item.active .menu-icon{background:var(--accent-soft);color:
   .mobile-header-context small{font-size:10px}
   .mobile-bottom-nav a,.mobile-bottom-nav button{font-size:10px;padding:3px 2px}
 }
+
+/* Mobile header branch selector: the visible branch name is a real touch target. */
+.mobile-branch-trigger{border:0;background:transparent;padding:0;text-align:left;color:var(--text);cursor:pointer;font:inherit;min-height:44px;align-items:stretch}
+.mobile-branch-trigger:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:7px}
+.mobile-branch-line{display:flex;align-items:center;gap:4px;min-width:0}.mobile-branch-line small{min-width:0}.mobile-branch-line svg{flex:none;font-size:12px;color:var(--muted)}
+.mobile-branch-options{display:grid;gap:8px}.mobile-branch-options>button{display:flex;align-items:center;gap:12px;min-height:58px;width:100%;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}.mobile-branch-options>button.active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--card-bg))}.mobile-branch-options>button>svg{flex:none;color:var(--primary);font-size:18px}.mobile-branch-options>button>span{flex:1;min-width:0}.mobile-branch-options strong,.mobile-branch-options small{display:block;overflow-wrap:anywhere}.mobile-branch-options small{margin-top:4px;color:var(--muted);font-size:12px}.mobile-branch-options>button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

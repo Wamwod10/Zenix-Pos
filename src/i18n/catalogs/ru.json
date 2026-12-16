@@ -1191,5 +1191,9 @@
   "activity.start": "Дата начала аудита",
   "activity.end": "Дата окончания аудита",
   "activity.details": "Подробности",
-  "activity.page": "Страница аудита"
+  "activity.page": "Страница аудита",
+  "layout.switchBranch": "Сменить филиал",
+  "layout.activeBranches": "Активные филиалы",
+  "layout.goToBranch": "Перейти в филиал",
+  "layout.chooseBranch": "Выберите активный филиал для работы."
 }

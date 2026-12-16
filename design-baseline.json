@@ -1,7 +1,7 @@
 {
   "src/components/WarehouseSelector.scss": "15da0160e558883da37c027f5a7aee01b9b157cc8e2653f938ff8d0d993d65eb",
   "src/index.css": "0ad7433c49c38b234598d694877ee1166870210625467118ec14857458ed5474",
-  "src/layout/mainlayout.scss": "b49c2677cc27fff839646554fa005bb34be5a62550b52092c0c8f9a16ada0bbe",
+  "src/layout/mainlayout.scss": "2eb1dd6b89d6e1fc8b1755390e897c9f5d99813a762245a750ecbce2f1211f31",
   "src/pages/activityLog/activityLog.scss": "91e0026132fa0a95ad28556dfa28ea02c16c75cb0eb9330c430f95321ccdd058",
   "src/pages/analytics/analytics.scss": "a30afd33e53cb36dcf715f64d76179da175ffd7d294b929eca8f2ace8d2908b5",
   "src/pages/customers/customers.scss": "db31ccd9314fcb4846064157eb085245f72018c1d9345c5d4dc6da8f0fde590f",
