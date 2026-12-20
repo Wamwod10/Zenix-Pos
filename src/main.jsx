@@ -5,7 +5,7 @@ import "./styles/media/responsive.scss";
 import "./styles/saas.scss";
 import App from "./App.jsx";
 import {loadLocale,DEFAULT_LOCALE} from "./i18n/index.js";
-import {LocaleProvider} from "./i18n/LocaleContext.jsx";
+import {PersonalLocaleProvider} from "./i18n/PersonalLocaleProvider.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { StoreProvider } from "./context/StoreContext.jsx";
 import { FeedbackProvider } from "./context/FeedbackContext.jsx";
@@ -16,7 +16,7 @@ async function start(){
   root.render(<main role="alert" style={{padding:24}}><h1>ZENIX POS</h1><p>Til fayli yuklanmadi. Тил файли юкланмади. Не удалось загрузить язык.</p><button type="button" onClick={()=>void start()}>Qayta urinish · Қайта уриниш · Повторить</button></main>);return;
  }
  root.render(
-  <StrictMode><LocaleProvider><AuthProvider><StoreProvider><FeedbackProvider><App /></FeedbackProvider></StoreProvider></AuthProvider></LocaleProvider></StrictMode>,
+  <StrictMode><AuthProvider><StoreProvider><PersonalLocaleProvider><FeedbackProvider><App /></FeedbackProvider></PersonalLocaleProvider></StoreProvider></AuthProvider></StrictMode>,
 );
 }
 void start();

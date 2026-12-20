@@ -6,8 +6,9 @@ export const LocaleContext=createContext(defaultValue);
 export function LocaleProvider({locale=DEFAULT_LOCALE,children}){
  const requested=normalizeLocale(locale),[active,setActive]=useState(()=>catalogs[requested]?requested:DEFAULT_LOCALE),[error,setError]=useState(false);
  useEffect(()=>{let alive=true;setError(false);loadLocale(requested).then(()=>{if(alive)setActive(requested)}).catch(()=>{if(alive)setError(true)});return()=>{alive=false}},[requested]);
- useEffect(()=>{if(typeof document!=='undefined')document.documentElement.lang=active},[active]);
- const value=useMemo(()=>({locale:active,t:(key,params)=>translate(active,key,params),pending:active!==requested&&!error,error}),[active,requested,error]);
+ useEffect(()=>{if(typeof document!=='undefined')document.documentElement.lang=requested===DEFAULT_LOCALE?DEFAULT_LOCALE:active},[active,requested]);
+ const visible=requested===DEFAULT_LOCALE?DEFAULT_LOCALE:active;
+ const value=useMemo(()=>({locale:visible,t:(key,params)=>translate(visible,key,params),pending:visible!==requested&&!error,error}),[visible,requested,error]);
  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 export const useLocale=()=>useContext(LocaleContext);
