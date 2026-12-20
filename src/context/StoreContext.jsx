@@ -455,7 +455,7 @@ export const StoreProvider = ({ children }) => {
     applyUiPreferences({...previous,...(patch||{})});
   },[applyUiPreferences]);
   const resetUiPreferences=useCallback(()=>{
-    applyUiPreferences({...DEFAULT_UI_PREFERENCES});
+    applyUiPreferences({...DEFAULT_UI_PREFERENCES,locale:uiPreferencesLatestRef.current?.locale||DEFAULT_UI_PREFERENCES.locale});
     try{if(userThemeKey)window.localStorage.removeItem(userThemeKey)}catch{}
   },[applyUiPreferences,userThemeKey]);
   const retryUiPreferences=useCallback(()=>persistUiPreferences(uiPreferencesLatestRef.current),[persistUiPreferences]);
