@@ -1,3 +1,4 @@
+import {useLocale} from "../../i18n/LocaleContext";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -29,6 +30,7 @@ const guides = [
 ];
 
 function HelpCenter(){
+  const {t}=useLocale();
   const navigate=useNavigate();
   const location=useLocation();
   const {stores,employees,stockMovements,dailySales,salesHistory,telegramSettings,workspaceSettings}=useStore();
@@ -42,22 +44,22 @@ function HelpCenter(){
   const SelectedIcon=selected.icon;
   const anyTelegram=Object.values(telegramSettings?.connections||{}).some((item)=>item?.connected)||telegramSettings?.connected;
   const onboarding=[
-    {id:"store",label:"Filialni tayyorlash",done:stores.some((item)=>item.active!==false),path:"/settings"},
-    {id:"employee",label:"Xodim qo‘shish",done:employees.length>1,path:"/settings"},
-    {id:"receive",label:"Birinchi kirim",done:(stockMovements||[]).some((item)=>item.type==="receive"||item.type==="adjust"),path:"/inventory?receive=1"},
-    {id:"sale",label:"Birinchi savdo",done:(dailySales?.length||0)>0||(salesHistory?.length||0)>0,path:"/sales"},
-    {id:"receipt",label:"Chek sozlamasini tekshirish",done:Boolean(workspaceSettings?.receipt?.width&&workspaceSettings?.receipt?.footer),path:"/settings"},
-    {id:"telegram",label:"Telegram guruhini ulash",done:Boolean(anyTelegram),path:"/settings"},
+    {id:"store",label:t("help.prepareStore"),done:stores.some((item)=>item.active!==false),path:"/settings"},
+    {id:"employee",label:t("help.addEmployee"),done:employees.length>1,path:"/settings"},
+    {id:"receive",label:t("help.firstReceive"),done:(stockMovements||[]).some((item)=>item.type==="receive"||item.type==="adjust"),path:"/inventory?receive=1"},
+    {id:"sale",label:t("help.firstSale"),done:(dailySales?.length||0)>0||(salesHistory?.length||0)>0,path:"/sales"},
+    {id:"receipt",label:t("help.checkReceipt"),done:Boolean(workspaceSettings?.receipt?.width&&workspaceSettings?.receipt?.footer),path:"/settings"},
+    {id:"telegram",label:t("help.connectTelegram"),done:Boolean(anyTelegram),path:"/settings"},
   ];
   const onboardingDone=onboarding.filter((item)=>item.done).length;
   const showGuide=()=>navigate(`${selected.route}${selected.route.includes("?")?"&":"?"}guide=${encodeURIComponent(selected.id)}`);
   return <div className="pro-page help-center-page">
-    <PageHeader title="Yordam Markazi" subtitle="Platformani bosqichma-bosqich o‘rganing va kerakli bo‘limga tez o‘ting."/>
-    <section className="help-hero pro-card"><div><span className="help-hero-icon"><FiHelpCircle/></span><div><h2>Nimani qilishni o‘rganmoqchisiz?</h2><p>Savdo, ombor, xodimlar yoki sozlamalar bo‘yicha yo‘riqnomani qidiring.</p></div></div><label className="help-search"><FiSearch/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Masalan: omborga kirim, qaytarish, aralash to‘lov..."/></label></section>
-    <section className="help-onboarding pro-card"><div className="help-onboarding-head"><span><strong>Ishga tushirish ro‘yxati</strong><small>{onboardingDone} / {onboarding.length} tayyor</small></span><div><i style={{width:`${Math.round(onboardingDone/onboarding.length*100)}%`}}/></div></div><div className="help-onboarding-list">{onboarding.map((item)=>{const Icon=item.done?FiCheckCircle:FiCircle;return <button type="button" key={item.id} className={item.done?"done":""} onClick={()=>navigate(item.path)}><Icon/><span>{item.label}</span></button>})}</div></section>
+    <PageHeader title={t("help.title")} subtitle={t("help.subtitle")}/>
+    <section className="help-hero pro-card"><div><span className="help-hero-icon"><FiHelpCircle/></span><div><h2>{t("help.question")}</h2><p>{t("help.searchHint")}</p></div></div><label className="help-search"><FiSearch/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("help.placeholder")}/></label></section>
+    <section className="help-onboarding pro-card"><div className="help-onboarding-head"><span><strong>{t("help.checklist")}</strong><small>{t("help.progress",{done:onboardingDone,total:onboarding.length})}</small></span><div><i style={{width:`${Math.round(onboardingDone/onboarding.length*100)}%`}}/></div></div><div className="help-onboarding-list">{onboarding.map((item)=>{const Icon=item.done?FiCheckCircle:FiCircle;return <button type="button" key={item.id} className={item.done?"done":""} onClick={()=>navigate(item.path)}><Icon/><span>{item.label}</span></button>})}</div></section>
     <div className="help-layout">
-      <aside className="help-nav pro-card">{filtered.length?filtered.map(g=>{const Icon=g.icon;return <button key={g.id} className={selected.id===g.id?"active":""} onClick={()=>setActive(g.id)}><span><Icon/></span><div><strong>{g.title}</strong><small>{g.description}</small></div></button>}):<div className="help-empty">Yo‘riqnoma topilmadi.</div>}</aside>
-      <section className="help-guide pro-card"><div className="help-guide-head"><span><SelectedIcon/></span><div><h2>{selected.title}</h2><p>{selected.description}</p></div><div className="help-guide-actions"><button className="pro-btn secondary" onClick={()=>navigate(selected.route)}>Bo‘limga o‘tish</button><button className="pro-btn primary" onClick={showGuide}>Menga ko‘rsat</button></div></div><div className="help-steps">{selected.steps.map((step,index)=><div key={step}><b>{index+1}</b><span><strong>{index+1}-qadam</strong><p>{step}</p></span></div>)}</div><div className="help-tip"><FiBookOpen/><span><strong>Maslahat</strong><p>Har bir amalni bajarishda kerakli tugmalar ruxsatlar va biznes sozlamalariga qarab ko‘rinadi.</p></span></div></section>
+      <aside className="help-nav pro-card">{filtered.length?filtered.map(g=>{const Icon=g.icon;return <button key={g.id} className={selected.id===g.id?"active":""} onClick={()=>setActive(g.id)}><span><Icon/></span><div><strong>{g.title}</strong><small>{g.description}</small></div></button>}):<div className="help-empty">{t("help.notFound")}</div>}</aside>
+      <section className="help-guide pro-card"><div className="help-guide-head"><span><SelectedIcon/></span><div><h2>{selected.title}</h2><p>{selected.description}</p></div><div className="help-guide-actions"><button className="pro-btn secondary" onClick={()=>navigate(selected.route)}>{t("help.openModule")}</button><button className="pro-btn primary" onClick={showGuide}>{t("help.showGuide")}</button></div></div><div className="help-steps">{selected.steps.map((step,index)=><div key={step}><b>{index+1}</b><span><strong>{t("help.step",{count:index+1})}</strong><p>{step}</p></span></div>)}</div><div className="help-tip"><FiBookOpen/><span><strong>{t("help.tip")}</strong><p>{t("help.tipDetail")}</p></span></div></section>
     </div>
   </div>;
 }

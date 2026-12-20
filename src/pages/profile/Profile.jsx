@@ -10,7 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useStore } from "../../context/StoreContext";
 import { formatUzPhone } from "../../utils/phone";
 import { ROLE_LABELS } from "../../config/roles";
-import { PageHeader, StatusBadge } from "../../components/Ui";
+import { PageHeader, StatusBadge, PremiumSelect } from "../../components/Ui";
 import Modal from "../../components/Modal";
 import { useFeedback } from "../../context/FeedbackContext";
 import useUnsavedGuard from "../../utils/useUnsavedGuard";
@@ -75,7 +75,7 @@ export default function Profile() {
       <div className="profile-hero-copy"><h2>{currentUser?.name||t("profile.user")}</h2><p>{currentUser?.organizationName||"Zenix POS"}</p><div><StatusBadge tone="success">{roleLabel(currentUser?.appRole)}</StatusBadge><span>{store?.name||t("profile.mainBranch")}</span></div></div>
       <div className="profile-hero-actions"><button className="pro-btn secondary" onClick={openProfileEdit}><FiEdit2/> {t("profile.edit")}</button><button className="pro-btn secondary" onClick={openPasswordEditor}><FiKey/> {t("profile.changePassword")}</button></div>
     </section>
-    {PERSONAL_LOCALE_ENABLED&&workspaceReady&&currentUser?.appRole!==ROLES.PLATFORM_ADMIN&&<section className="pro-card"><div className="pro-card-head"><div><h2>{t("common.language")}</h2><p>{t("locale.personalHint")}</p></div></div><label className="pro-field"><span>{t("common.language")}</span><select value={normalizeLocale(uiPreferences?.locale)} disabled={localePending} onChange={event=>{if(LOCALES.includes(event.target.value))setUiPreferences({locale:event.target.value})}}><option value="uz-Latn">O‘zbekcha (lotin)</option><option value="uz-Cyrl">Ўзбекча (кирилл)</option><option value="ru">Русский</option></select></label>{localeError&&<p role="alert">{t("locale.loadFailed")}</p>}{uiPreferenceStatus?.state==="saving"&&<p role="status">{t("auth.saving")}</p>}{uiPreferenceStatus?.state==="failed"&&<div role="alert">{t("locale.saveFailed")} <button type="button" className="pro-btn secondary" onClick={retryUiPreferences}>{t("common.retry")}</button></div>}</section>}
+    {PERSONAL_LOCALE_ENABLED&&workspaceReady&&currentUser?.appRole!==ROLES.PLATFORM_ADMIN&&<section className="pro-card"><div className="pro-card-head"><div><h2>{t("common.language")}</h2><p>{t("locale.personalHint")}</p></div></div><label className="pro-field"><span>{t("common.language")}</span><PremiumSelect aria-label={t("common.language")} value={normalizeLocale(uiPreferences?.locale)} disabled={localePending} onChange={event=>{if(LOCALES.includes(event.target.value))setUiPreferences({locale:event.target.value})}}><option value="uz-Latn">{"O‘zbekcha (lotin)"}</option><option value="uz-Cyrl">{"Ўзбекча (кирилл)"}</option><option value="ru">{"Русский"}</option></PremiumSelect></label>{localeError&&<p role="alert">{t("locale.loadFailed")}</p>}{uiPreferenceStatus?.state==="saving"&&<p role="status">{t("auth.saving")}</p>}{uiPreferenceStatus?.state==="failed"&&<div role="alert">{t("locale.saveFailed")} <button type="button" className="pro-btn secondary" onClick={retryUiPreferences}>{t("common.retry")}</button></div>}</section>}
     <div className="profile-grid">
       <section className="pro-card"><div className="pro-card-head"><div><h2>{t("profile.account")}</h2><p>{t("profile.accountDetail")}</p></div></div><div className="profile-detail-list">
         <div><FiUser/><span><small>{t("auth.username")}</small><strong>{currentUser?.username||"—"}</strong></span></div>
