@@ -1,1 +1,1 @@
-export const CATALOG_KEY_COUNT=1348;
+export const CATALOG_KEY_COUNT=1432;
