@@ -18,8 +18,8 @@ test("Shifts keeps another cashier's open shift visible but control actions perm
   const source=read("src/pages/shifts/Shifts.jsx");
   assert.match(source,/const canControlShift=Boolean\(activeShift&&\(canRecon\|\|ownsShift\(activeShift\)\)\)/);
   assert.match(source,/canControlShift&&<div className="shift-actions">/);
-  assert.match(source,/!canControlShift&&<StatusBadge tone="neutral">Faqat ko‘rish<\/StatusBadge>/);
-  assert.match(source,/activeShift\?<StatusBadge tone="success">Smena ochiq<\/StatusBadge>/);
+  assert.match(source,/!canControlShift&&<StatusBadge tone="neutral">\{t\("shift\.readOnly"\)\}<\/StatusBadge>/);
+  assert.match(source,/activeShift\?<StatusBadge tone="success">\{t\("pos\.shiftOpen"\)\}<\/StatusBadge>/);
 });
 
 test("branch changes discard shift dialogs and drafts",()=>{

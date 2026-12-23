@@ -1,4 +1,5 @@
 export const DEFAULT_UI_PREFERENCES = {
+  locale: "uz-Latn",
   theme: "light",
   accent: "#647687", // Reference neutral accent; user choice overrides this in both themes.
   density: "comfortable",

@@ -1,3 +1,4 @@
+import {useLocale} from '../../i18n/LocaleContext';
 import {useEffect,useState} from 'react';
 import {api} from '../../services/apiClient';
 import {validateRedemptionQuote} from './loyaltyPayment';
@@ -6,6 +7,7 @@ export async function getLoyaltyQuote({storeId,customerId,total,points=0},signal
  return validateRedemptionQuote(quote,total,points);
 }
 export function useLoyaltyQuote({enabled,storeId,customerId,total}){
+ const {t,locale}=useLocale();
  const [points,setPoints]=useState(''),[state,setState]=useState(null);
  useEffect(()=>{setPoints('')},[enabled,storeId,customerId]);
  const n=Number(points||0),valid=Number.isSafeInteger(n)&&n>=0&&n<=999999999999;
@@ -17,5 +19,5 @@ export function useLoyaltyQuote({enabled,storeId,customerId,total}){
   return()=>{active=false;clearTimeout(timer);abort.abort()};
  },[key,valid]);
  const current=state?.key===key?state:null,quote=enabled?current?.quote:null;
- return {points,setPoints,quote,ready:!enabled||n===0||Boolean(quote),error:enabled?valid?current?.error:'Butun bonus ballarini kiriting.':'',redemption:quote&&n>0?{points:n,amount:quote.amount}:null};
+ return {points,setPoints,quote,ready:!enabled||n===0||Boolean(quote),error:enabled?valid?(current?.error?(locale==='uz-Latn'?current.error:t('payment.pointsError')):undefined):t('payment.wholePoints'):'',redemption:quote&&n>0?{points:n,amount:quote.amount}:null};
 }

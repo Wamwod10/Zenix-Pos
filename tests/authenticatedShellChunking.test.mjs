@@ -14,7 +14,7 @@ test('authenticated dashboard shell loads only after Protected permits a route',
 });
 
 test('lazy layout does not change root auth or POS store ownership',()=>{
-  assert.match(main,/<AuthProvider><StoreProvider><FeedbackProvider><App \/>/);
+  assert.match(main,/<AuthProvider><StoreProvider><PersonalLocaleProvider><FeedbackProvider><App \/>/);
   assert.match(app,/<Route path="\/login" element=\{<Login\/>\}/);
   assert.match(app,/<Route path="\/register" element=\{<Register\/>\}/);
 });

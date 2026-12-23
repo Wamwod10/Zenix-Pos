@@ -117,7 +117,7 @@ export const AuthProvider=({children})=>{
       sessionRevision.current+=1;setAuthLoading(false);notifyAuthChanged();
       setCurrentUser(user);
       return {success:true,user};
-    }catch(error){return {success:false,message:apiMessage(error,"Tizimga kirib bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Tizimga kirib bo‘lmadi")}}
   };
 
   const register=async(form)=>{
@@ -160,7 +160,7 @@ export const AuthProvider=({children})=>{
       const user=cleanUser(data.user);
       setWorkspaceAccounts((items)=>[...items.filter((item)=>item.id!==user.id),user]);
       return {success:true,user};
-    }catch(error){return {success:false,message:apiMessage(error,"Xodim hisobini yaratib bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Xodim hisobini yaratib bo‘lmadi")}}
   };
 
   const resolveAccountId=(employeeId)=>workspaceAccounts.find((item)=>item.id===employeeId||item.accountId===employeeId)?.id||employeeId;
@@ -181,7 +181,7 @@ export const AuthProvider=({children})=>{
       setWorkspaceAccounts((items)=>items.map((item)=>item.id===user.id?user:item));
       if(user.id===currentUser?.id)setCurrentUser((previous)=>cleanUser({...previous,...user}));
       return {success:true,user};
-    }catch(error){return {success:false,message:apiMessage(error,"Xodim hisobini yangilab bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Xodim hisobini yangilab bo‘lmadi")}}
   };
 
   const resetWorkspaceUserPassword=async(employeeId,password)=>{
@@ -189,7 +189,7 @@ export const AuthProvider=({children})=>{
     try{
       await api.post(`/api/users/${encodeURIComponent(id)}/reset-password`,{password});
       return {success:true};
-    }catch(error){return {success:false,message:apiMessage(error,"Parolni yangilab bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Parolni yangilab bo‘lmadi")}}
   };
 
   const changeCurrentPassword=async({currentPassword,newPassword})=>{
@@ -199,7 +199,7 @@ export const AuthProvider=({children})=>{
       setCurrentUser((previous)=>previous?{...previous,forcePasswordChange:false}:previous);
       await refreshSessions();
       return {success:true};
-    }catch(error){return {success:false,message:apiMessage(error,"Parolni yangilab bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Parolni yangilab bo‘lmadi")}}
   };
 
   const getWorkspaceAccounts=(organizationId)=>workspaceAccounts.filter((item)=>!organizationId||item.organizationId===organizationId);
@@ -233,7 +233,7 @@ export const AuthProvider=({children})=>{
       setCurrentUser(user);
       setWorkspaceAccounts((items)=>items.map((item)=>item.id===user.id?user:item));
       return {success:true,user};
-    }catch(error){return {success:false,message:apiMessage(error,"Profilni saqlab bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Profilni saqlab bo‘lmadi")}}
   };
 
   const getActiveSessions=()=>sessions;
@@ -245,7 +245,7 @@ export const AuthProvider=({children})=>{
       sessionReadRevision.current+=1;
       if(data.current){sessionRevision.current+=1;setCurrentUser(null);setSessions([]);notifyAuthChanged()}else await refreshSessions();
       return {success:true};
-    }catch(error){return {success:false,message:apiMessage(error,"Sessiyani yopib bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Sessiyani yopib bo‘lmadi")}}
   };
   const revokeOtherSessions=async()=>{
     const identity=sessionIdentityRef.current,revision=sessionRevision.current;
@@ -255,7 +255,7 @@ export const AuthProvider=({children})=>{
       sessionReadRevision.current+=1;
       await refreshSessions();
       return {success:true};
-    }catch(error){return {success:false,message:apiMessage(error,"Boshqa sessiyalarni yopib bo‘lmadi")}}
+    }catch(error){return {success:false,code:error?.code,message:apiMessage(error,"Boshqa sessiyalarni yopib bo‘lmadi")}}
   };
 
   const logout=async()=>{
@@ -265,7 +265,7 @@ export const AuthProvider=({children})=>{
       setCurrentUser(null);setWorkspaceAccounts([]);setSessions([]);
       return {success:true};
     }catch(error){
-      return {success:false,message:apiMessage(error,"Tizimdan chiqib bo‘lmadi")};
+      return {success:false,code:error?.code,message:apiMessage(error,"Tizimdan chiqib bo‘lmadi")};
     }
   };
 

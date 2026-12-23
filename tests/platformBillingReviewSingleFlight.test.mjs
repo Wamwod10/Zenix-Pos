@@ -14,7 +14,7 @@ test('Super Admin billing approval and rejection remain single-flight with a saf
   const request=action.indexOf('await commitBillingReview(');
   assert.ok(lock>=0&&set>lock&&prompt>set&&request>prompt,'guard must precede confirmation and request');
   assert.match(action,/finally\s*\{\s*reviewInFlightRef\.current=null;\s*setReviewBusyId\(null\);/);
-  assert.match(source,/aria-label="To‘lovni tasdiqlash" disabled=\{!!reviewBusyId\}/);
-  assert.match(source,/aria-label="To‘lovni rad etish" disabled=\{!!reviewBusyId\}/);
+  assert.match(source,/aria-label=\{t\("admin\.approvePayment"\)\} disabled=\{!!reviewBusyId\}/);
+  assert.match(source,/aria-label=\{t\("admin\.rejectPayment"\)\} disabled=\{!!reviewBusyId\}/);
   assert.match(source,/disabled=\{!reason\.trim\(\)\|\|!!reviewBusyId\}/);
 });

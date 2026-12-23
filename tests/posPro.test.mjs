@@ -107,10 +107,10 @@ test('POS Pro payment cannot be edited during checkout and quick cash buttons re
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../src/pages/posPro/Payment.jsx',import.meta.url),'utf8');
  assert.match(source,/const changeTendered=next=>\{if\(busy\)return;setTendered\(next\);setConfirmed\(false\);setReviewed\(false\)\}/);
- for(const label of ['Karta summasi','O‘tkazma summasi','Mijoz bergan naqd']){
-   assert.ok(source.includes('aria-label="'+label+'" disabled={busy}'),label+' locked while saving');
+ for(const label of ['payment.cardAmount','payment.transferAmount','payment.tendered']){
+   assert.ok(source.includes('aria-label={t("'+label+'")} disabled={busy}'),label+' locked while saving');
  }
- assert.ok(source.includes('aria-label="Nasiya muddati" disabled={busy}'));
+ assert.ok(source.includes('aria-label={t("payment.due")} disabled={busy}'));
  assert.ok(source.includes('disabled={busy} checked={externalConfirmed}'));
  for(const action of ['Aniq summa','Tozalash']){
    assert.ok(source.includes('disabled={busy} onClick={()=>changeTendered('),action+' respects busy guard');
